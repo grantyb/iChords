@@ -93,7 +93,7 @@ struct PlayView: View {
                 engine.seek(toLine: saved, beatValue: 0)
             }
             let eng = engine
-            lyricListener.onMatch = { idx in eng.seekToLine(idx) }
+            lyricListener.onMatch = { lineIdx, beatIdx in eng.seekToBeat(line: lineIdx, beatArrayIndex: beatIdx) }
             Task {
                 await chordDetector.startListening()
                 if let micNode = chordDetector.micAVAudioNode {
@@ -114,6 +114,7 @@ struct PlayView: View {
         .onChange(of: engine.activeSongLineIndex) { _, newIdx in
             appState.activeSongLineIndex = newIdx
             lyricListener.updateCurrentLine(newIdx)
+            scrollToLine(newIdx)
         }
         .onChange(of: engine.activeFlatChordIndex) { _, _ in
             updateChordDetectorContext()
@@ -135,48 +136,43 @@ struct PlayView: View {
     }
 
     private func songContent(_ parsed: ParsedSong) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    heroSection(parsed)
-                    songLines(parsed)
-                    Spacer()
-                        .frame(height: UIScreen.main.bounds.height * 0.7)
-                }
-            }
-            .coordinateSpace(name: "scroll")
-            .scrollDismissesKeyboard(.interactively)
-            .onAppear {
-                scrollProxy = proxy
-                if engine.activeSongLineIndex > 0 {
-                    scrollToLine(engine.activeSongLineIndex)
-                }
-            }
-            .onPreferenceChange(ContentOriginKey.self) { originY in
-                guard originY > 1 else { return }
-                scrollViewCenter = UIScreen.main.bounds.height / 2 - originY
-            }
-            .onPreferenceChange(LinePositionKey.self) { positions in
-                linePositions = positions
-            }
-            .onPreferenceChange(HeroHeightKey.self) { h in
-                heroHeight = h
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { geo in
-                geo.contentOffset.y
-            } action: { _, _ in
-                if !autoplaySuspended { updateLiveCursor() }
-                scheduleScrollEnd()
-            }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 1)
-                    .onChanged { _ in
-                        autoplaySuspended = engine.isPlaying
+        VStack(spacing: 0) {
+            heroSection(parsed)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        songLines(parsed)
+                        Spacer()
+                            .frame(height: UIScreen.main.bounds.height * 0.7)
                     }
-                    .onEnded { _ in
-                        scheduleScrollEnd()
+                }
+                .coordinateSpace(name: "scroll")
+                .scrollDismissesKeyboard(.interactively)
+                .onAppear {
+                    scrollProxy = proxy
+                    if engine.activeSongLineIndex > 0 {
+                        scrollToLine(engine.activeSongLineIndex)
                     }
-            )
+                }
+                .onPreferenceChange(LinePositionKey.self) { positions in
+                    linePositions = positions
+                }
+                .onScrollGeometryChange(for: CGFloat.self) { geo in
+                    geo.contentOffset.y
+                } action: { _, newOffset in
+                    if !autoplaySuspended { updateLiveCursor() }
+                    scheduleScrollEnd()
+                }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 1)
+                        .onChanged { _ in
+                            autoplaySuspended = engine.isPlaying
+                        }
+                        .onEnded { _ in
+                            scheduleScrollEnd()
+                        }
+                )
+            }
         }
     }
 
@@ -230,14 +226,7 @@ struct PlayView: View {
     }
 
     private func heroSection(_ parsed: ParsedSong) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(
-                colors: [Theme.bg.opacity(0.3), Theme.bg.opacity(0.85)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 12) {
                     if let url = song.artworkUrl, let imageUrl = URL(string: url) {
                         AsyncImage(url: imageUrl) { image in
@@ -245,18 +234,22 @@ struct PlayView: View {
                         } placeholder: {
                             Theme.surface2
                         }
-                        .frame(width: 80, height: 80)
+                        .frame(width: 40, height: 40)
                         .cornerRadius(8)
                         .shadow(radius: 10)
+                        .transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
                     }
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(parsed.title ?? song.title)
-                            .font(.title3.bold())
+                            .font(.subheadline.bold())
                             .foregroundColor(.white)
+                            .lineLimit(1)
                         Text(parsed.artist ?? song.artist)
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.7))
+                            .lineLimit(1)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
 
                     Spacer()
@@ -278,20 +271,25 @@ struct PlayView: View {
                                 .cornerRadius(4)
                         }
                     }
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
-                if !lyricListener.heardWordsDisplay.isEmpty {
-                    Text(lyricListener.heardWordsDisplay)
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.5))
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .padding(16)
+                Text(lyricListener.heardWordsDisplay)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.5))
+                    .lineLimit(1)
+                    .truncationMode(.head)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.move(edge: .top).combined(with: .opacity))
         }
-        .frame(maxWidth: .infinity)
+        .padding(8)
+        .background {
+            LinearGradient(
+                colors: [Theme.bg.opacity(0.3), Theme.bg.opacity(0.85)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
         .background {
             if let url = song.artworkUrl, let imageUrl = URL(string: url) {
                 AsyncImage(url: imageUrl) { image in
@@ -303,25 +301,18 @@ struct PlayView: View {
                     .clipped()
             }
         }
+        .frame(maxWidth: .infinity)
         .clipped()
         .cornerRadius(10, corners: [.bottomLeft, .bottomRight])
         .padding(.bottom, 12)
-        .background(
-            GeometryReader { geo in
-                Color.clear
-                    .preference(key: HeroHeightKey.self, value: geo.size.height)
-                    .preference(key: ContentOriginKey.self, value: geo.frame(in: .global).minY)
-            }
-        )
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+            heroHeight = h
+            scrollViewCenter = (UIScreen.main.bounds.height - h) / 2
+        }
     }
 
     @ViewBuilder
     private func songLines(_ parsed: ParsedSong) -> some View {
-        // Ensure the first song line sits at the vertical centre when scrolled all the way to the top.
-        let topPad = heroHeight // max(0, scrollViewCenter - heroHeight)
-        if topPad > 0 {
-            Color.clear.frame(height: topPad)
-        }
         ForEach(Array(parsed.lines.enumerated()), id: \.offset) { lineIdx, line in
             songLineView(lineIdx: lineIdx, line: line, parsed: parsed)
         }
@@ -749,12 +740,7 @@ struct PlayView: View {
 
         engine.configure(lines: lines)
 
-        let lyricLinesForListener: [(songLineIndex: Int, text: String)] = lines.enumerated().compactMap { slIdx, sl in
-            guard sl.kind != .tab, sl.parsedLineIndex < result.lines.count else { return nil }
-            let text = result.lines[sl.parsedLineIndex].chunks.map { $0.lyric }.joined()
-            return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : (slIdx, text)
-        }
-        lyricListener.configure(lines: lyricLinesForListener)
+        lyricListener.configure(songLines: lines, parsedLines: result.lines)
 
         let fc = result.lines.flatMap { $0.chunks.compactMap { $0.chord } }
         flatChords = fc

@@ -256,23 +256,24 @@ struct DetectedChordBadge: View {
             RoundedRectangle(cornerRadius: 8)
                 .fill(.ultraThinMaterial)
 
-            if let chord {
+            if let chord, confidence > 0.25 {
                 Text(chord)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
-                    .minimumScaleFactor(0.5)
+                    .minimumScaleFactor(0.25)
                     .lineLimit(1)
                     .padding(.horizontal, 10)
+                    .opacity(opacity)
             } else {
                 Image(systemName: "mic.slash")
                     .font(.system(size: 18))
                     .foregroundColor(.white.opacity(0.4))
                     .padding(.horizontal, 10)
+                    .opacity(0.25)
             }
         }
-        .frame(minWidth: 64, minHeight: 64)
-        .fixedSize(horizontal: true, vertical: false)
-        .opacity(opacity)
+        .frame(width: 64, height: 64)
+        .fixedSize(horizontal: true, vertical: true)
         .animation(.easeOut(duration: 0.3), value: confidence)
         .animation(.easeInOut(duration: 0.15), value: chord)
     }

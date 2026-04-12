@@ -33,7 +33,7 @@ final class ChordDetector {
     private let framesPerUpdate = 3
     private let silenceHoldFrames = 30
     private let candidatesNeeded = 2
-    private let energyThreshold: Float = 1.5
+    private let energyThreshold: Float = 5.0
     private let scoreThreshold: Float = 0.65
     private let currentBias: Float = 1.2    // score multiplier for current chord
     private let nextBias: Float = 1.5       // score multiplier for next chord
@@ -75,10 +75,13 @@ final class ChordDetector {
     }
 
     private func installTap(on mic: Node, sampleRate: Float) {
-        micAVAudioNode = mic.avAudioNode
-        let silence = Mixer(mic)
+        // FFTTap installs a tap on mic.avAudioNode bus 0.
+        // Insert a pass-through mixer so LyricListener can tap that node's bus 0 instead.
+        let speechMixer = Mixer(mic)
+        let silence = Mixer(speechMixer)
         silence.volume = 0
         engine.output = silence
+        micAVAudioNode = speechMixer.avAudioNode   // bus 0 is free for LyricListener
         tap = FFTTap(mic, bufferSize: 4096, handler: makeHandler(sampleRate: sampleRate))
         tap?.start()
     }
@@ -104,7 +107,7 @@ final class ChordDetector {
     // MARK: - Smoothing
 
     private func accumulate(chroma: [Float], energy: Float) {
-        guard energy >= energyThreshold else { handleSilence(); return }
+        guard energy >= energyThreshold * 2 else { handleSilence(); return }
         silentFrames = 0
         for i in 0..<12 { chromaAccumulator[i] += chroma[i] }
         accumulatedFrames += 1

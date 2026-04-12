@@ -203,6 +203,16 @@ final class PlaybackEngine {
         if isPlaying { restartPlayTask() }
     }
 
+    /// Seeks to a specific beat within a song line.
+    func seekToBeat(line slIdx: Int, beatArrayIndex: Int) {
+        guard slIdx < songLines.count else { return }
+        guard beatArrayIndex < songLines[slIdx].beats.count else { return }
+        activeSongLineIndex = slIdx
+        activeBeatIndex = beatArrayIndex
+        beatStartDate = Date()
+        if isPlaying { restartPlayTask() }
+    }
+
     func reset() {
         pause()
         activeSongLineIndex = 0
