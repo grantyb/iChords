@@ -155,6 +155,23 @@ final class PlaybackEngine {
         beatStartDate = Date()
     }
 
+    /// Advances one beat forward (within the current line, or to the next line's first beat).
+    func stepToNextBeat() {
+        guard !songLines.isEmpty else { return }
+        let sl = songLines[activeSongLineIndex]
+        if activeBeatIndex < sl.beats.count - 1 {
+            activeBeatIndex += 1
+        } else {
+            var next = activeSongLineIndex + 1
+            while next < songLines.count && songLines[next].beats.isEmpty { next += 1 }
+            guard next < songLines.count else { return }
+            activeSongLineIndex = next
+            activeBeatIndex = 0
+        }
+        beatStartDate = Date()
+        if isPlaying { restartPlayTask() }
+    }
+
     func stepForward() {
         guard !songLines.isEmpty else { return }
         var next = activeSongLineIndex + 1
@@ -175,6 +192,15 @@ final class PlaybackEngine {
         activeSongLineIndex = prev
         activeBeatIndex = 0
         restartPlayTask()
+    }
+
+    /// Seeks directly to the given song line index, resetting to the first beat.
+    func seekToLine(_ slIdx: Int) {
+        guard slIdx < songLines.count else { return }
+        activeSongLineIndex = slIdx
+        activeBeatIndex = 0
+        beatStartDate = Date()
+        if isPlaying { restartPlayTask() }
     }
 
     func reset() {

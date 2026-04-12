@@ -243,6 +243,41 @@ struct TabLineView: View {
     }
 }
 
+// MARK: - Detected chord badge
+
+struct DetectedChordBadge: View {
+    let chord: String?
+    let confidence: Float
+
+    private var opacity: Double { Double(max(0, confidence)) }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(.ultraThinMaterial)
+
+            if let chord {
+                Text(chord)
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+            } else {
+                Image(systemName: "mic.slash")
+                    .font(.system(size: 18))
+                    .foregroundColor(.white.opacity(0.4))
+                    .padding(.horizontal, 10)
+            }
+        }
+        .frame(minWidth: 64, minHeight: 64)
+        .fixedSize(horizontal: true, vertical: false)
+        .opacity(opacity)
+        .animation(.easeOut(duration: 0.3), value: confidence)
+        .animation(.easeInOut(duration: 0.15), value: chord)
+    }
+}
+
 // MARK: - Corner radius helper
 
 extension View {

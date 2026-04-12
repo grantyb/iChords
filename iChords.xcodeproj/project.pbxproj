@@ -19,9 +19,12 @@
 		58D34ADD48E752DB809FEE94 /* PlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D423FBCE9DB2E5CB57958F /* PlayView.swift */; };
 		5908188A3D9917F72E0C541F /* SongResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB22E1E8F2E996BB980678B /* SongResult.swift */; };
 		5B6937B91AFB39362D199E69 /* EditChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E778DC5854EBBE8B16ECD7 /* EditChordsView.swift */; };
+		731AFD35A371163BE466F31C /* AudioKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8DDE5413CBE233D7785CCA14 /* AudioKit */; };
+		74F48D076FB4CEF48EA2CE2D /* LyricListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50777DFD7EBA0F74CD09CD23 /* LyricListener.swift */; };
 		ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7D97C2CE62F9B980580B1E /* AppState.swift */; };
 		AEA29C2F5E314A2D76416456 /* RecentSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AC75E68A372328D03D4DA0 /* RecentSearch.swift */; };
 		C1F4307152A9787756F75B4B /* SchemaVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 804E700274BACB2748FF8897 /* SchemaVersions.swift */; };
+		C3549F1DB4159AC4D48DC8FC /* ChordDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29548094493BBC26A068A0FE /* ChordDetector.swift */; };
 		CE24B2D29DB64C302EAB5A69 /* SongLineEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7786D3B8BF38061F882F90B3 /* SongLineEditing.swift */; };
 		D609946314B1E459AEC20BB3 /* iChordsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FFD3EEDF3DBEBBEC770582C /* iChordsApp.swift */; };
 		D9C9B6246E134C26566856EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FD6D6DB209519D8E8981C9FD /* Assets.xcassets */; };
@@ -35,11 +38,13 @@
 
 /* Begin PBXFileReference section */
 		22AC75E68A372328D03D4DA0 /* RecentSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentSearch.swift; sourceTree = "<group>"; };
+		29548094493BBC26A068A0FE /* ChordDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDetector.swift; sourceTree = "<group>"; };
 		2CD38463E5F1A539BDA978B7 /* EditModeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditModeController.swift; sourceTree = "<group>"; };
 		2F4AD3ECD9877DAEC078B026 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Song.swift; sourceTree = "<group>"; };
 		31EF2410AE1E6282D567E5EE /* SongLineBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongLineBuilder.swift; sourceTree = "<group>"; };
 		43FC92B0C60D2365E4232BD2 /* SongLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongLine.swift; sourceTree = "<group>"; };
 		4FFD3EEDF3DBEBBEC770582C /* iChordsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iChordsApp.swift; sourceTree = "<group>"; };
+		50777DFD7EBA0F74CD09CD23 /* LyricListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricListener.swift; sourceTree = "<group>"; };
 		569BDECE6613E034C02DFCAC /* SongsterrService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsterrService.swift; sourceTree = "<group>"; };
 		580A9F946CDAD0E6D407B8E7 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		603F7BB193A0C686D3926A97 /* PlayViewSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayViewSupport.swift; sourceTree = "<group>"; };
@@ -61,6 +66,17 @@
 		FD6D6DB209519D8E8981C9FD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		22EBB8D9C941E52DCCCDBB1A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				731AFD35A371163BE466F31C /* AudioKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
 		2858ACD7D1229422215A6BDF /* Products */ = {
 			isa = PBXGroup;
@@ -73,6 +89,8 @@
 		3CB5A729974A66AE37F7934F /* Playback */ = {
 			isa = PBXGroup;
 			children = (
+				29548094493BBC26A068A0FE /* ChordDetector.swift */,
+				50777DFD7EBA0F74CD09CD23 /* LyricListener.swift */,
 				99BA19817F4C94C6A82560F7 /* PlaybackEngine.swift */,
 			);
 			path = Playback;
@@ -158,6 +176,7 @@
 			buildPhases = (
 				9EB20A510B7975067AA213A1 /* Sources */,
 				96CDE058C0D3E5F7E8A84064 /* Resources */,
+				22EBB8D9C941E52DCCCDBB1A /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -165,6 +184,7 @@
 			);
 			name = iChords;
 			packageProductDependencies = (
+				8DDE5413CBE233D7785CCA14 /* AudioKit */,
 			);
 			productName = iChords;
 			productReference = 690ED3ABE593D7C9C90E7625 /* iChords.app */;
@@ -194,6 +214,9 @@
 			);
 			mainGroup = B03E1BFBD6AD52B6416BDDA7;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6669826F2EA33F633003C0D2 /* XCRemoteSwiftPackageReference "AudioKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2858ACD7D1229422215A6BDF /* Products */;
 			projectDirPath = "";
@@ -221,6 +244,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */,
+				C3549F1DB4159AC4D48DC8FC /* ChordDetector.swift in Sources */,
 				44E1ED6943948D8E85EC95A1 /* ChordProParser.swift in Sources */,
 				DED990E01FA14C033EC3E869 /* ChordVersion.swift in Sources */,
 				35CE87A40F76928131AFFDB6 /* ChordsTextEditor.swift in Sources */,
@@ -229,6 +253,7 @@
 				FFA160A87B0BED2D33BAEA59 /* EditModeController.swift in Sources */,
 				E8B31532875A18A632FFDFE2 /* ITunesService.swift in Sources */,
 				4CC5F9900F137F7B45FF5275 /* LibraryView.swift in Sources */,
+				74F48D076FB4CEF48EA2CE2D /* LyricListener.swift in Sources */,
 				58D34ADD48E752DB809FEE94 /* PlayView.swift in Sources */,
 				E3E3F25FD646492C6EB343BB /* PlayViewSupport.swift in Sources */,
 				1EBF9D5C0A1AD4A959DD3A75 /* PlaybackEngine.swift in Sources */,
@@ -378,6 +403,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = B35KKCQC55;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "iChords listens to your guitar to identify the chord you are playing.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "iChords uses speech recognition to follow along with the lyrics you are singing.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -402,6 +429,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = B35KKCQC55;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "iChords listens to your guitar to identify the chord you are playing.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "iChords uses speech recognition to follow along with the lyrics you are singing.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -438,6 +467,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6669826F2EA33F633003C0D2 /* XCRemoteSwiftPackageReference "AudioKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/AudioKit/AudioKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.6.4;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8DDE5413CBE233D7785CCA14 /* AudioKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6669826F2EA33F633003C0D2 /* XCRemoteSwiftPackageReference "AudioKit" */;
+			productName = AudioKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8E335B42E5D8671A58D91FED /* Project object */;
 }
