@@ -7,6 +7,9 @@ struct SearchView: View {
     private var recentSearches: [RecentSearch]
 
     @Environment(AppState.self) private var appState
+    @Environment(SongFileSync.self) private var fileSync
+    @State private var showFilePicker = false
+    @State private var importError: String?
     @State private var query = ""
     @State private var results: [SongsterrResult] = []
     @State private var loading = false
@@ -23,6 +26,14 @@ struct SearchView: View {
         .background(Theme.bg)
         .navigationDestination(item: $navigateToSong) { song in
             PlayView(song: song)
+        }
+        .sheet(isPresented: $showFilePicker) {
+            DocumentPicker(mode: .open) { url in importFile(url) }
+        }
+        .alert("Couldn't open file", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("OK") { importError = nil }
+        } message: {
+            Text(importError ?? "")
         }
         .onAppear {
             query = appState.searchQuery
@@ -46,6 +57,16 @@ struct SearchView: View {
             }
 
             HStack {
+                Button {
+                    showFilePicker = true
+                } label: {
+                    Image(systemName: "icloud.and.arrow.down")
+                        .font(.body.weight(.semibold))
+                        .foregroundColor(Theme.textDim)
+                        .padding(8)
+                        .background(Theme.surface)
+                        .clipShape(Circle())
+                }
                 Spacer()
                 Button {
                     dismiss()
@@ -233,6 +254,16 @@ struct SearchView: View {
         // Trim to 10 most recent
         let overflow = recentSearches.dropFirst(10)
         for old in overflow { modelContext.delete(old) }
+    }
+
+    private func importFile(_ url: URL) {
+        Task {
+            do {
+                navigateToSong = try await FileSongImporter(context: modelContext, fileSync: fileSync).importSong(from: url)
+            } catch {
+                importError = error.localizedDescription
+            }
+        }
     }
 
     private func selectSong(_ result: SongsterrResult) {

@@ -36,6 +36,7 @@
 		E3E3F25FD646492C6EB343BB /* PlayViewSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603F7BB193A0C686D3926A97 /* PlayViewSupport.swift */; };
 		E8B31532875A18A632FFDFE2 /* ITunesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 760C91C06D6C251FEAE1AD21 /* ITunesService.swift */; };
 		F1D4446291B049A3E3C3024B /* GuitarVoicing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231140B5A7C9DC0858FEEDEC /* GuitarVoicing.swift */; };
+		F56208D59983F373F9848701 /* FileSongImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2CB397D1DD83CE1D23349A /* FileSongImporter.swift */; };
 		FF0B14F964CE355D1D70EBC3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F8D78D9FFF7EC909B21448 /* ContentView.swift */; };
 		FFA160A87B0BED2D33BAEA59 /* EditModeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD38463E5F1A539BDA978B7 /* EditModeController.swift */; };
 /* End PBXBuildFile section */
@@ -49,6 +50,7 @@
 		2F4AD3ECD9877DAEC078B026 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Song.swift; sourceTree = "<group>"; };
 		3BF22A51981DBC6D08E06379 /* LinkedFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedFile.swift; sourceTree = "<group>"; };
 		469F208CBC0FD52E4D6DA6AB /* Chord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chord.swift; sourceTree = "<group>"; };
+		4C2CB397D1DD83CE1D23349A /* FileSongImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSongImporter.swift; sourceTree = "<group>"; };
 		4FFD3EEDF3DBEBBEC770582C /* iChordsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iChordsApp.swift; sourceTree = "<group>"; };
 		537F44CC54E7047AB0D44869 /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
 		569BDECE6613E034C02DFCAC /* SongsterrService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsterrService.swift; sourceTree = "<group>"; };
@@ -96,6 +98,7 @@
 		9A8CDF7CACBD75D94F193DA0 /* Sync */ = {
 			isa = PBXGroup;
 			children = (
+				4C2CB397D1DD83CE1D23349A /* FileSongImporter.swift */,
 				3BF22A51981DBC6D08E06379 /* LinkedFile.swift */,
 				02DBE96B438811D4AB4124E4 /* SongFileSync.swift */,
 			);
@@ -269,6 +272,7 @@
 				FF0B14F964CE355D1D70EBC3 /* ContentView.swift in Sources */,
 				4668DB36C2D0896B6F195C1F /* DocumentPicker.swift in Sources */,
 				FFA160A87B0BED2D33BAEA59 /* EditModeController.swift in Sources */,
+				F56208D59983F373F9848701 /* FileSongImporter.swift in Sources */,
 				F1D4446291B049A3E3C3024B /* GuitarVoicing.swift in Sources */,
 				E8B31532875A18A632FFDFE2 /* ITunesService.swift in Sources */,
 				4CC5F9900F137F7B45FF5275 /* LibraryView.swift in Sources */,
