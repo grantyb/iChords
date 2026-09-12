@@ -12,7 +12,7 @@ struct PlayView: View {
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
     @State private var showArtwork = false
-    @Namespace private var artworkZoom
+    @State private var artworkFrame: CGRect = .zero
 
     // File linking
     @State private var showLinkDialog = false
@@ -72,8 +72,7 @@ struct PlayView: View {
         }
         .fullScreenCover(isPresented: $showArtwork) {
             if let url = song.artworkUrl.flatMap(URL.init) {
-                ArtworkViewer(url: url)
-                    .navigationTransition(.zoom(sourceID: "artwork", in: artworkZoom))
+                ArtworkViewer(url: url, sourceFrame: artworkFrame)
             }
         }
         .sheet(item: $picker) { mode in
@@ -197,8 +196,8 @@ struct PlayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer(minLength: 0)
             artwork(size: 120, cornerRadius: 14)
-                .matchedTransitionSource(id: "artwork", in: artworkZoom)
-                .onTapGesture { showArtwork = true }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { artworkFrame = $0 }
+                .onTapGesture { withTransaction(Transaction.instant) { showArtwork = true } }
             heroTitles(parsed)
             chordPalette(ChordProParser.uniqueChords(in: parsed))
         }

@@ -1,32 +1,50 @@
 import SwiftUI
 
-/// Full-screen artwork: pinch or double-tap to zoom, drag to pan while zoomed,
-/// and flick the unzoomed image in any direction to dismiss.
+/// Full-screen artwork that grows out of the header thumbnail. Pinch or double-tap
+/// to zoom, drag to pan while zoomed, and flick the unzoomed image in any direction
+/// to send it away, revealing the thumbnail still sitting underneath.
 struct ArtworkViewer: View {
     let url: URL
+    /// The thumbnail's frame in screen coordinates; where the image starts from.
+    let sourceFrame: CGRect
     @Environment(\.dismiss) private var dismiss
+    @State private var expanded = false
     @State private var zoom = ZoomState()
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(zoom.backdropOpacity).ignoresSafeArea()
-            image
-                .scaleEffect(zoom.scale)
-                .offset(zoom.offset)
-                .gesture(drag.simultaneously(with: magnify))
-                .onTapGesture(count: 2) { withAnimation(.spring(duration: 0.3)) { zoom.toggleZoom() } }
+        GeometryReader { proxy in
+            ZStack {
+                Color.black.opacity(expanded ? zoom.backdropOpacity : 0)
+                image
+                    .clipShape(RoundedRectangle(cornerRadius: expanded ? 0 : 14))
+                    .frame(width: width(in: proxy), height: width(in: proxy))
+                    .position(center(in: proxy))
+                    .scaleEffect(zoom.scale)
+                    .offset(zoom.offset)
+                    .gesture(drag.simultaneously(with: magnify))
+                    .onTapGesture(count: 2) { withAnimation(.spring(duration: 0.3)) { zoom.toggleZoom() } }
+            }
         }
+        .ignoresSafeArea()
         .presentationBackground(.clear)
         .statusBarHidden()
+        .onAppear { withAnimation(.spring(duration: 0.35)) { expanded = true } }
+    }
+
+    private func width(in proxy: GeometryProxy) -> CGFloat {
+        expanded ? proxy.size.width : sourceFrame.width
+    }
+
+    private func center(in proxy: GeometryProxy) -> CGPoint {
+        expanded ? CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2) : CGPoint(x: sourceFrame.midX, y: sourceFrame.midY)
     }
 
     private var image: some View {
         AsyncImage(url: url) { image in
-            image.resizable().aspectRatio(contentMode: .fit)
+            image.resizable().aspectRatio(contentMode: .fill)
         } placeholder: {
             ProgressView().tint(.white)
         }
-        .frame(maxWidth: .infinity)
     }
 
     private var magnify: some Gesture {
@@ -47,14 +65,23 @@ struct ArtworkViewer: View {
             }
     }
 
-    /// Carries the image on in the flick's direction and fades the backdrop, then
-    /// dismisses once it is out of sight so the system slide-down is never seen.
+    /// Carries the image on in the flick's direction while the backdrop fades, then
+    /// removes the cover without animation so the thumbnail is simply there beneath.
     private func flingAway(_ value: DragGesture.Value) {
         withAnimation(.easeOut(duration: 0.25)) { zoom.fling(along: value) }
         Task {
             try? await Task.sleep(for: .milliseconds(240))
-            dismiss()
+            withTransaction(Transaction.instant) { dismiss() }
         }
+    }
+}
+
+extension Transaction {
+    /// A transaction with animations disabled, for state changes that must not animate.
+    static var instant: Transaction {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        return transaction
     }
 }
 
