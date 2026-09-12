@@ -118,7 +118,8 @@ struct PlayView: View {
     // MARK: - Sheet
 
     private func sheet(_ parsed: ParsedSong) -> some View {
-        AutoScrollView(controller: scroller) {
+        let refresh: (() async -> Void)? = isLinked ? { await pullToRefresh() } : nil
+        return AutoScrollView(controller: scroller, onRefresh: refresh) {
             VStack(alignment: .leading, spacing: 0) {
                 heroSection(parsed)
                 SongSheetView(lines: sheetLines) { selectedChord = ChordSelection(symbol: $0) }
@@ -269,6 +270,12 @@ struct PlayView: View {
     // MARK: - File linking
 
     private var isLinked: Bool { song.linkedFileBookmark != nil }
+
+    /// Pull-to-refresh: fetch the linked file, staying quiet unless something went wrong.
+    private func pullToRefresh() async {
+        let result = await fileSync.refresh(song, patience: .seconds(8))
+        if case .failed = result { syncMessage = result.message }
+    }
 
     private var linkDialogTitle: String {
         if let name = song.linkedFileName { return "Linked to \(name)" }

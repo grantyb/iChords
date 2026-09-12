@@ -64,7 +64,13 @@ final class SongFileSync {
     }
 
     func refreshAll() {
-        for song in linkedSongs() { Task { _ = await refresh(song) } }
+        Task { await refreshAllAndWait() }
+    }
+
+    /// Refreshes every linked song concurrently and returns once all have finished.
+    func refreshAllAndWait(patience: Duration = .zero) async {
+        let tasks = linkedSongs().map { song in Task { await refresh(song, patience: patience) } }
+        for task in tasks { await task.value }
     }
 
     /// Fetches the latest copy of the song's file and imports it if the text differs.

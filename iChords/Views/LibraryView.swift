@@ -11,6 +11,7 @@ enum SortOption: String, CaseIterable {
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
+    @Environment(SongFileSync.self) private var fileSync
     @State private var songs: [Song] = []
     @State private var hasFavourites = false
 
@@ -195,6 +196,7 @@ struct LibraryView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .refreshable { await fileSync.refreshAllAndWait(patience: .seconds(8)) }
             }
         }
     }

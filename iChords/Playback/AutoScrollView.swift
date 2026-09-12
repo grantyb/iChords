@@ -10,6 +10,8 @@ import QuartzCore
 /// a direct offset change, so a user drag always takes over cleanly.
 struct AutoScrollView<Content: View>: View {
     let controller: AutoScrollController
+    /// When set, pulling down past the top runs this and shows the system spinner.
+    var onRefresh: (() async -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @State private var metrics = ScrollMetrics()
@@ -17,9 +19,7 @@ struct AutoScrollView<Content: View>: View {
     @State private var ticker = FrameTicker()
 
     var body: some View {
-        ScrollView {
-            content().background(ScrollViewResolver { scroller.scrollView = $0 })
-        }
+        scrollView
         .onScrollGeometryChange(for: ScrollMetrics.self, of: ScrollMetrics.init) { _, new in
             metrics = new
             restoreOffsetIfPending()
@@ -30,6 +30,16 @@ struct AutoScrollView<Content: View>: View {
         .onChange(of: controller.isPlaying) { syncTicker() }
         .onAppear { ticker.onFrame = advance }
         .onDisappear { ticker.stop() }
+    }
+
+    @ViewBuilder
+    private var scrollView: some View {
+        let base = ScrollView { content().background(ScrollViewResolver { scroller.scrollView = $0 }) }
+        if let onRefresh {
+            base.refreshable { await onRefresh() }
+        } else {
+            base
+        }
     }
 
     private func syncTicker() {
