@@ -91,7 +91,7 @@ struct GuitarChordDiagram: View {
     }
 }
 
-/// Two-octave keyboard from C with the chord's pitch classes highlighted.
+/// Two-octave keyboard from C showing one voicing of the chord (see `Chord.pianoKeys`).
 struct PianoChordDiagram: View {
     let chord: Chord
     private let whiteOffsets = [0, 2, 4, 5, 7, 9, 11]
@@ -106,20 +106,20 @@ struct PianoChordDiagram: View {
         .aspectRatio(3.2, contentMode: .fit)
     }
 
-    private func isSounding(_ pitchClass: Int) -> Bool { chord.pitchClasses.contains(pitchClass % 12) }
-    private func isRoot(_ pitchClass: Int) -> Bool { pitchClass % 12 == chord.rootPitchClass }
+    private func isSounding(_ key: Int) -> Bool { chord.pianoKeys.contains(key) }
+    private func isRoot(_ key: Int) -> Bool { key % 12 == chord.rootPitchClass }
 
-    private func keyColor(_ pitchClass: Int, base: Color) -> Color {
-        guard isSounding(pitchClass) else { return base }
-        return isRoot(pitchClass) ? Theme.sectionColor : Theme.accent
+    private func keyColor(_ key: Int, base: Color) -> Color {
+        guard isSounding(key) else { return base }
+        return isRoot(key) ? Theme.sectionColor : Theme.accent
     }
 
     private func drawWhiteKeys(_ context: GraphicsContext, size: CGSize, keyWidth: CGFloat) {
         for i in 0..<14 {
-            let pitchClass = whiteOffsets[i % 7]
+            let key = (i / 7) * 12 + whiteOffsets[i % 7]
             let rect = CGRect(x: CGFloat(i) * keyWidth, y: 0, width: keyWidth, height: size.height).insetBy(dx: 0.75, dy: 0)
-            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(keyColor(pitchClass, base: Theme.text)))
-            if isSounding(pitchClass) { drawNoteName(context, pitchClass, at: CGPoint(x: rect.midX, y: size.height - 12)) }
+            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(keyColor(key, base: Theme.text)))
+            if isSounding(key) { drawNoteName(context, key, at: CGPoint(x: rect.midX, y: size.height - 12)) }
         }
     }
 
@@ -127,17 +127,17 @@ struct PianoChordDiagram: View {
         let blackAfterWhite = [0, 1, 3, 4, 5]   // white-key indices within the octave that have a black key to their right
         for octave in 0..<2 {
             for (k, whiteIndex) in blackAfterWhite.enumerated() {
-                let pitchClass = blackOffsets[k]
+                let key = octave * 12 + blackOffsets[k]
                 let x = (CGFloat(octave * 7 + whiteIndex) + 0.65) * keyWidth
                 let rect = CGRect(x: x, y: 0, width: keyWidth * 0.7, height: size.height * 0.62)
-                context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(keyColor(pitchClass, base: Theme.bg)))
-                if isSounding(pitchClass) { drawNoteName(context, pitchClass, at: CGPoint(x: rect.midX, y: rect.maxY - 10)) }
+                context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(keyColor(key, base: Theme.bg)))
+                if isSounding(key) { drawNoteName(context, key, at: CGPoint(x: rect.midX, y: rect.maxY - 10)) }
             }
         }
     }
 
-    private func drawNoteName(_ context: GraphicsContext, _ pitchClass: Int, at point: CGPoint) {
-        let name = NoteName.name(for: pitchClass, flats: chord.prefersFlats)
+    private func drawNoteName(_ context: GraphicsContext, _ key: Int, at point: CGPoint) {
+        let name = NoteName.name(for: key % 12, flats: chord.prefersFlats)
         let label = Text(name).font(.system(size: 9, weight: .bold)).foregroundColor(.black)
         context.draw(context.resolve(label), at: point, anchor: .center)
     }

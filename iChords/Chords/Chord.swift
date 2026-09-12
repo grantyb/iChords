@@ -39,6 +39,24 @@ struct Chord: Equatable {
         return classes
     }
 
+    /// Keys to highlight on a two-octave keyboard, as semitones above its low C.
+    /// Root position stacked upward from the root; a slash bass sits below the
+    /// remaining chord tones, which are placed in the lowest octave above it.
+    var pianoKeys: [Int] {
+        guard let bass = bassPitchClass, bass != rootPitchClass else { return rootPositionKeys }
+        let upper = pitchClasses.filter { $0 != bass }.map { $0 > bass ? $0 : $0 + 12 }.sorted()
+        return foldIntoKeyboard([bass] + upper)
+    }
+
+    private var rootPositionKeys: [Int] {
+        foldIntoKeyboard(quality.intervals.map { rootPitchClass + $0 })
+    }
+
+    /// Any key past the top of the two-octave diagram is shown an octave lower.
+    private func foldIntoKeyboard(_ keys: [Int]) -> [Int] {
+        keys.map { $0 >= 24 ? $0 - 12 : $0 }
+    }
+
     var prefersFlats: Bool { rootName.hasSuffix("b") || (bassName?.hasSuffix("b") ?? false) }
 
     var noteNames: [String] {
