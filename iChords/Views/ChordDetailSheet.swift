@@ -3,12 +3,14 @@ import SwiftUI
 /// Wrapper so a tapped chord symbol can drive `.sheet(item:)`.
 struct ChordSelection: Identifiable {
     let symbol: String
+    @State private var page = 0
     var id: String { symbol }
 }
 
 struct ChordDetailSheet: View {
     @Environment(AppState.self) private var appState
     let symbol: String
+    @State private var page = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -55,26 +57,75 @@ struct ChordDetailSheet: View {
         .onChange(of: appState.chordInstrument) { appState.save() }
     }
 
-    @ViewBuilder
     private func diagram(_ chord: Chord) -> some View {
-        switch appState.chordInstrument {
-        case .guitar: guitarDiagram(chord)
-        case .fretboard: FretboardDiagram(chord: chord).frame(maxWidth: .infinity)
-        case .piano: PianoChordDiagram(chord: chord).frame(maxWidth: .infinity)
+        let pages = pages(for: chord)
+        return VStack(spacing: 6) {
+            pager(pages)
+            caption(pages)
         }
+        .onChange(of: appState.chordInstrument) { page = 0 }
+    }
+
+    private func pager(_ pages: [DiagramPage]) -> some View {
+        TabView(selection: $page) {
+            ForEach(pages) { $0.content.frame(maxWidth: .infinity).tag($0.id) }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .frame(height: appState.chordInstrument == .guitar ? 250 : 150)
     }
 
     @ViewBuilder
-    private func guitarDiagram(_ chord: Chord) -> some View {
-        if let voicing = GuitarVoicings.voicing(for: chord) {
-            GuitarChordDiagram(voicing: voicing)
-                .frame(maxHeight: 260)
-                .frame(maxWidth: .infinity)
-        } else {
-            Text("No guitar shape known for this chord.")
-                .font(.subheadline)
-                .foregroundColor(Theme.textDim)
-                .frame(maxWidth: .infinity, minHeight: 120)
+    private func caption(_ pages: [DiagramPage]) -> some View {
+        if let current = pages.first(where: { $0.id == page }) ?? pages.first {
+            HStack {
+                Text(current.caption)
+                Spacer()
+                if pages.count > 1 { Text("\(current.id + 1) of \(pages.count)  ‹ swipe ›") }
+            }
+            .font(.caption)
+            .foregroundColor(Theme.textDim)
         }
     }
+
+    private func pages(for chord: Chord) -> [DiagramPage] {
+        switch appState.chordInstrument {
+        case .guitar: return guitarPages(chord)
+        case .fretboard: return [DiagramPage(id: 0, caption: "All chord tones, open to 12th fret", content: AnyView(FretboardDiagram(chord: chord)))]
+        case .piano: return pianoPages(chord)
+        }
+    }
+
+    private func guitarPages(_ chord: Chord) -> [DiagramPage] {
+        let voicings = GuitarVoicings.voicings(for: chord)
+        guard !voicings.isEmpty else {
+            return [DiagramPage(id: 0, caption: "No guitar shape known for this chord.", content: AnyView(EmptyView()))]
+        }
+        return voicings.enumerated().map { i, v in
+            DiagramPage(id: i, caption: positionCaption(v), content: AnyView(GuitarChordDiagram(voicing: v)))
+        }
+    }
+
+    private func positionCaption(_ voicing: GuitarVoicing) -> String {
+        voicing.baseFret == 1 ? "Open position" : "\(Self.ordinal(voicing.baseFret)) fret"
+    }
+
+    private func pianoPages(_ chord: Chord) -> [DiagramPage] {
+        chord.pianoVoicings.enumerated().map { i, keys in
+            let caption = chord.bassPitchClass != nil ? "Bass note lowest" : (i == 0 ? "Root position" : "\(Self.ordinal(i)) inversion")
+            return DiagramPage(id: i, caption: caption, content: AnyView(PianoChordDiagram(chord: chord, keys: keys)))
+        }
+    }
+
+    private static func ordinal(_ n: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter.string(from: NSNumber(value: n)) ?? "\(n)"
+    }
+}
+
+/// One swipeable alternative in the chord sheet.
+private struct DiagramPage: Identifiable {
+    let id: Int
+    let caption: String
+    let content: AnyView
 }
