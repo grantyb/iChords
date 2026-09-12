@@ -17,6 +17,8 @@ struct PlayView: View {
     @State private var picker: DocumentPicker.Mode?
     @State private var syncError: String?
     @State private var toast: String?
+    @State private var isPullRefreshing = false
+    @State private var reloadPending = false
 
     // Edit mode
     @State private var isEditing = false
@@ -81,7 +83,7 @@ struct PlayView: View {
         }
         .overlay(alignment: .bottom) { ToastView(text: toast).padding(.bottom, 96) }
         .onChange(of: fileSync.importCount) {
-            if !isEditing { loadSong() }
+            reloadFromImport()
         }
     }
 
@@ -277,8 +279,26 @@ struct PlayView: View {
     /// refresh action open while the imported text replaced the sheet left the scroll
     /// view stuck with the spinner's inset, so the fetch reports via toast instead.
     private func pullToRefresh() async {
+        isPullRefreshing = true
         Task { showSyncResult(await fileSync.refresh(song, patience: .seconds(8))) }
         try? await Task.sleep(for: .seconds(1))
+        Task { await finishPullRefresh() }
+    }
+
+    /// Waits for the spinner to retract, then applies any import that arrived meanwhile.
+    private func finishPullRefresh() async {
+        try? await Task.sleep(for: .milliseconds(600))
+        isPullRefreshing = false
+        if reloadPending { reloadFromImport() }
+    }
+
+    /// Replacing the sheet while the refresh spinner's inset is applied leaves the
+    /// scroll view stuck below a blank gap, so imports wait until it has gone.
+    private func reloadFromImport() {
+        guard !isEditing else { return }
+        if isPullRefreshing { reloadPending = true; return }
+        reloadPending = false
+        loadSong()
     }
 
     /// Failures get an alert; cancellations are silent; anything else is a passing toast.
