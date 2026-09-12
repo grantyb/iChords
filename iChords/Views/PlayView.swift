@@ -29,13 +29,6 @@ struct PlayView: View {
     @State private var isEditing = false
     @State private var editMode = EditModeController()
 
-    // Chord detection
-    @State private var chordDetector = ChordDetector()
-    @State private var flatChords: [String] = []
-
-    // Lyric listening
-    @State private var lyricListener = LyricListener()
-
     // Lookup tables built from SongLines during loadSong()
     @State private var parsedToSongLine: [Int: Int] = [:]   // parsedLineIndex → songLineIndex
     @State private var skippedParsedLines: Set<Int> = []    // secondary lines in tab groups
@@ -92,14 +85,6 @@ struct PlayView: View {
             if saved > 0 && saved < engine.songLines.count {
                 engine.seek(toLine: saved, beatValue: 0)
             }
-            let eng = engine
-            lyricListener.onMatch = { lineIdx, beatIdx in eng.seekToBeat(line: lineIdx, beatArrayIndex: beatIdx) }
-            Task {
-                await chordDetector.startListening()
-                if let micNode = chordDetector.micAVAudioNode {
-                    await lyricListener.startListening(on: micNode)
-                }
-            }
         }
         .onDisappear {
             engine.pause()
@@ -108,16 +93,10 @@ struct PlayView: View {
             countdownProgress = 0
             appState.closeSong()
             isEditing = false
-            chordDetector.stopListening()
-            lyricListener.stopListening()
         }
         .onChange(of: engine.activeSongLineIndex) { _, newIdx in
             appState.activeSongLineIndex = newIdx
-            lyricListener.updateCurrentLine(newIdx)
             scrollToLine(newIdx)
-        }
-        .onChange(of: engine.activeFlatChordIndex) { _, _ in
-            updateChordDetectorContext()
         }
         .onChange(of: engine.tickCount) { _, _ in
             scrollToLine(engine.activeSongLineIndex)
@@ -253,9 +232,6 @@ struct PlayView: View {
                     }
 
                     Spacer()
-
-                    DetectedChordBadge(chord: chordDetector.detectedChord,
-                                       confidence: chordDetector.confidence)
                 }
 
                 let chords = ChordProParser.uniqueChords(in: parsed)
@@ -273,14 +249,6 @@ struct PlayView: View {
                     }
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
-
-                Text(lyricListener.heardWordsDisplay)
-                    .font(.caption)
-                    .foregroundColor(.white.opacity(0.5))
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(.move(edge: .top).combined(with: .opacity))
         }
         .padding(8)
         .background {
@@ -740,13 +708,6 @@ struct PlayView: View {
 
         engine.configure(lines: lines)
 
-        lyricListener.configure(songLines: lines, parsedLines: result.lines)
-
-        let fc = result.lines.flatMap { $0.chunks.compactMap { $0.chord } }
-        flatChords = fc
-        chordDetector.songChordNames = Set(fc)
-        updateChordDetectorContext()
-
         // Debug: log beat count per song line
         for (i, sl) in lines.enumerated() {
             print("[iChords] songLine[\(i)] kind=\(sl.kind) parsedLineIndex=\(sl.parsedLineIndex) beats=\(sl.beats.count)")
@@ -763,30 +724,6 @@ struct PlayView: View {
         }
         parsedToSongLine = map
         skippedParsedLines = skipped
-    }
-
-    private func updateChordDetectorContext() {
-        let idx = engine.activeFlatChordIndex
-        chordDetector.currentChordName = idx >= 0 && idx < flatChords.count ? flatChords[idx] : nil
-        let nextIdx = nextFlatChordIndex()
-        chordDetector.nextChordName = nextIdx >= 0 && nextIdx < flatChords.count ? flatChords[nextIdx] : nil
-    }
-
-    /// Walks the engine's beat sequence from the current position to find the next beat with a chord.
-    private func nextFlatChordIndex() -> Int {
-        let songLines = engine.songLines
-        var lineIdx = engine.activeSongLineIndex
-        var beatIdx = engine.activeBeatIndex + 1
-        while lineIdx < songLines.count {
-            let sl = songLines[lineIdx]
-            while beatIdx < sl.beats.count {
-                if sl.beats[beatIdx].index > 0 { return sl.chordStartIndex + sl.beats[beatIdx].index - 1 }
-                beatIdx += 1
-            }
-            lineIdx += 1
-            beatIdx = 0
-        }
-        return -1
     }
 
     private func reloadParsedSong() {
