@@ -57,7 +57,7 @@ final class SongFileSync {
         var message: String {
             switch self {
             case .updated: "Updated from the file."
-            case .unchanged: "The file matches the song already."
+            case .unchanged: "The copy of the file on this phone matches the song. If you just saved it on your Mac, iCloud may not have delivered it yet; it will be imported automatically when it arrives."
             case .failed(let reason): reason
             }
         }
@@ -68,17 +68,29 @@ final class SongFileSync {
     }
 
     /// Fetches the latest copy of the song's file and imports it if the text differs.
+    /// With `patience`, keeps re-fetching for that long before giving up: asking iCloud
+    /// to download nudges it to check for a newer version, which can take a few seconds.
     @discardableResult
-    func refresh(_ song: Song) async -> RefreshResult {
+    func refresh(_ song: Song, patience: Duration = .zero) async -> RefreshResult {
         guard let file = linkedFile(for: song) else { return .failed(LinkedFile.SyncError.bookmarkUnresolvable.localizedDescription) }
         do {
-            try await file.fetchLatest()
-            let text = try file.read()
-            guard text != song.chords else { return .unchanged }
+            guard let text = try await changedText(of: file, for: song, within: patience) else { return .unchanged }
             importText(text, into: song)
             return .updated
         } catch {
             return .failed(error.localizedDescription)
+        }
+    }
+
+    /// The file's text if it differs from the song, polling until the deadline passes.
+    private func changedText(of file: LinkedFile, for song: Song, within patience: Duration) async throws -> String? {
+        let deadline = ContinuousClock.now + patience
+        while true {
+            try await file.fetchLatest()
+            let text = try file.read()
+            if text != song.chords { return text }
+            guard ContinuousClock.now < deadline else { return nil }
+            try await Task.sleep(for: .milliseconds(1500))
         }
     }
 

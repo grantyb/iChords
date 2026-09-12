@@ -278,7 +278,7 @@ struct PlayView: View {
     @ViewBuilder
     private var linkDialogButtons: some View {
         if isLinked {
-            Button("Reload from file") { Task { syncMessage = await fileSync.refresh(song).message } }
+            Button("Reload from file") { Task { syncMessage = await fileSync.refresh(song, patience: .seconds(12)).message } }
             Button("Unlink", role: .destructive) { fileSync.unlink(song) }
         } else {
             Button("Save as a new file…") { picker = .export(exportTempURL()) }
