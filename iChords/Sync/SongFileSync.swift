@@ -49,15 +49,37 @@ final class SongFileSync {
         lastWrittenText[song.id] = song.chords
     }
 
-    func refreshAll() {
-        linkedSongs().forEach(refresh)
+    enum RefreshResult: Equatable {
+        case updated
+        case unchanged
+        case failed(String)
+
+        var message: String {
+            switch self {
+            case .updated: "Updated from the file."
+            case .unchanged: "The file matches the song already."
+            case .failed(let reason): reason
+            }
+        }
     }
 
-    /// Re-reads the song's file and imports it if the text differs from what the song holds.
-    func refresh(_ song: Song) {
-        guard let file = linkedFile(for: song), file.isDownloaded() else { return }
-        guard let text = try? file.read(), text != song.chords else { return }
-        importText(text, into: song)
+    func refreshAll() {
+        for song in linkedSongs() { Task { _ = await refresh(song) } }
+    }
+
+    /// Fetches the latest copy of the song's file and imports it if the text differs.
+    @discardableResult
+    func refresh(_ song: Song) async -> RefreshResult {
+        guard let file = linkedFile(for: song) else { return .failed(LinkedFile.SyncError.bookmarkUnresolvable.localizedDescription) }
+        do {
+            try await file.fetchLatest()
+            let text = try file.read()
+            guard text != song.chords else { return .unchanged }
+            importText(text, into: song)
+            return .updated
+        } catch {
+            return .failed(error.localizedDescription)
+        }
     }
 
     private func importText(_ text: String, into song: Song) {

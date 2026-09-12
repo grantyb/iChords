@@ -17,13 +17,24 @@ struct LinkedFile {
         try accessing { try url.bookmarkData() }
     }
 
-    /// True once the file's bytes are on this device. Kicks off a download if they aren't.
-    func isDownloaded() -> Bool {
-        let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey, .isUbiquitousItemKey])
-        guard values?.isUbiquitousItem == true else { return true }
-        if values?.ubiquitousItemDownloadingStatus == .current { return true }
-        try? FileManager.default.startDownloadingUbiquitousItem(at: url)
-        return false
+    /// Asks iCloud for the newest version of the file and waits until it is on this device.
+    /// Returns immediately for files that aren't in iCloud.
+    func fetchLatest(timeout: Duration = .seconds(8)) async throws {
+        try accessing { try FileManager.default.startDownloadingUbiquitousItem(at: url) }
+        let deadline = ContinuousClock.now + timeout
+        while try !isCurrent() {
+            guard ContinuousClock.now < deadline else { throw SyncError.downloadTimedOut }
+            try await Task.sleep(for: .milliseconds(400))
+        }
+    }
+
+    private func isCurrent() throws -> Bool {
+        try accessing {
+            let keys: Set<URLResourceKey> = [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey, .ubiquitousItemIsDownloadingKey]
+            let values = try url.resourceValues(forKeys: keys)
+            guard values.isUbiquitousItem == true else { return true }
+            return values.ubiquitousItemDownloadingStatus == .current && values.ubiquitousItemIsDownloading != true
+        }
     }
 
     func read() throws -> String {
@@ -57,5 +68,17 @@ struct LinkedFile {
         let granted = url.startAccessingSecurityScopedResource()
         defer { if granted { url.stopAccessingSecurityScopedResource() } }
         return try body()
+    }
+
+    enum SyncError: LocalizedError {
+        case downloadTimedOut
+        case bookmarkUnresolvable
+
+        var errorDescription: String? {
+            switch self {
+            case .downloadTimedOut: "iCloud didn't finish downloading the file in time. Check the phone is online and try again."
+            case .bookmarkUnresolvable: "The linked file can't be found any more. Unlink and link it again."
+            }
+        }
     }
 }

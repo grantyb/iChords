@@ -15,6 +15,7 @@ struct PlayView: View {
     // File linking
     @State private var showLinkDialog = false
     @State private var picker: DocumentPicker.Mode?
+    @State private var syncMessage: String?
 
     // Edit mode
     @State private var isEditing = false
@@ -41,7 +42,7 @@ struct PlayView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear {
             loadSong()
-            fileSync.refresh(song)
+            Task { await fileSync.refresh(song) }
             if let speed = song.scrollSpeed { scroller.pointsPerSecond = speed }
             scroller.pendingRestoreOffset = CGFloat(appState.activeSongScrollOffset)
             appState.openSong(id: song.id)
@@ -71,6 +72,11 @@ struct PlayView: View {
         }
         .confirmationDialog(linkDialogTitle, isPresented: $showLinkDialog, titleVisibility: .visible) {
             linkDialogButtons
+        }
+        .alert("File sync", isPresented: Binding(get: { syncMessage != nil }, set: { if !$0 { syncMessage = nil } })) {
+            Button("OK") { syncMessage = nil }
+        } message: {
+            Text(syncMessage ?? "")
         }
         .onChange(of: fileSync.importCount) {
             if !isEditing { loadSong() }
@@ -272,7 +278,7 @@ struct PlayView: View {
     @ViewBuilder
     private var linkDialogButtons: some View {
         if isLinked {
-            Button("Reload from file") { fileSync.refresh(song) }
+            Button("Reload from file") { Task { syncMessage = await fileSync.refresh(song).message } }
             Button("Unlink", role: .destructive) { fileSync.unlink(song) }
         } else {
             Button("Save as a new file…") { picker = .export(exportTempURL()) }
