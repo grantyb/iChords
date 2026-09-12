@@ -1,0 +1,60 @@
+import Foundation
+
+/// A chord symbol broken into its root, quality, and optional slash bass.
+struct Chord: Equatable {
+    let symbol: String
+    let rootName: String
+    let rootPitchClass: Int
+    let quality: ChordQuality
+    let bassName: String?
+    let bassPitchClass: Int?
+
+    private static let pattern = try! NSRegularExpression(pattern: #"^([A-G])([#b]?)([^/]*)(?:/([A-G][#b]?))?$"#)
+
+    static func parse(_ symbol: String) -> Chord? {
+        let trimmed = symbol.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        guard let m = pattern.firstMatch(in: trimmed, range: range) else { return nil }
+        let root = group(1, in: m, of: trimmed) + group(2, in: m, of: trimmed)
+        let bass = m.range(at: 4).location == NSNotFound ? nil : group(4, in: m, of: trimmed)
+        return Chord(
+            symbol: trimmed,
+            rootName: root,
+            rootPitchClass: NoteName.pitchClass(of: root) ?? 0,
+            quality: ChordQuality.named(group(3, in: m, of: trimmed)),
+            bassName: bass,
+            bassPitchClass: bass.flatMap(NoteName.pitchClass(of:))
+        )
+    }
+
+    private static func group(_ i: Int, in match: NSTextCheckingResult, of text: String) -> String {
+        guard let r = Range(match.range(at: i), in: text) else { return "" }
+        return String(text[r])
+    }
+
+    /// Pitch classes sounding in the chord, root first, bass note included if present.
+    var pitchClasses: [Int] {
+        var classes = quality.intervals.map { (rootPitchClass + $0) % 12 }
+        if let bass = bassPitchClass, !classes.contains(bass) { classes.insert(bass, at: 0) }
+        return classes
+    }
+
+    var prefersFlats: Bool { rootName.hasSuffix("b") || (bassName?.hasSuffix("b") ?? false) }
+
+    var noteNames: [String] {
+        pitchClasses.map { NoteName.name(for: $0, flats: prefersFlats) }
+    }
+}
+
+enum NoteName {
+    private static let sharps = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    private static let flats  = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+
+    static func pitchClass(of name: String) -> Int? {
+        sharps.firstIndex(of: name) ?? flats.firstIndex(of: name)
+    }
+
+    static func name(for pitchClass: Int, flats useFlats: Bool) -> String {
+        (useFlats ? flats : sharps)[((pitchClass % 12) + 12) % 12]
+    }
+}
