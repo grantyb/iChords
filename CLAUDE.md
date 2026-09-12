@@ -31,6 +31,7 @@ To run the project, use applescript to tell XCode to use the Run command from th
 - **`AutoScrollController` / `AutoScrollView`** — play/pause state, points-per-second speed, and a display-link-driven `ScrollView` that pauses while the user drags and resumes where they let go
 - **`RawChordPro`** — classifies raw source lines (blank, tab group, directive, section, text) and styles inline `[chord]` markers; the sheet shows source as written, only tab lines get a custom renderer (`TabLineView`)
 - **`Chord` / `ChordQuality` / `GuitarVoicings`** (`iChords/Chords/`) — chord symbol parsing, interval table, and guitar shapes behind the tap-a-chord detail sheet (`ChordDetailSheet`, `ChordDiagramViews`)
+- **`SongFileSync` / `LinkedFile`** (`iChords/Sync/`) — mirrors a song to an external .chordpro file chosen with the document picker (security-scoped bookmark on `Song`); imports on change via `NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope` and on app activation, writes back after in-app edits. No iCloud entitlement (personal team can't have one), so the file lives wherever the user picks, typically iCloud Drive.
 - **`ChordProParser`** — regex-based parser used for title/artist and the unique-chord palette in the hero header
 - **`SongsterrService`** — async API client; fetches song list then resolves ChordPro URL via revision ID
 - **SwiftData models**: `Song` (core entity with soft-delete, play tracking, per-song `scrollSpeed`), `ChordVersion` (edit history), `RecentSearch` (search cache)
