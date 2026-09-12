@@ -17,10 +17,6 @@ final class AppState {
     var activeSongId: String = ""
     var activeSongLineIndex: Int = 0
 
-    /// Edit sheet
-    var showEditSheet: Bool = false
-    var editCursorPosition: Int = 0
-
     // MARK: - Persistence
 
     private static let key = "appState"
@@ -33,8 +29,6 @@ final class AppState {
     func openSong(id: UUID) {
         activeSongId = id.uuidString
         activeSongLineIndex = 0
-        showEditSheet = false
-        editCursorPosition = 0
         save()
     }
 
@@ -42,8 +36,6 @@ final class AppState {
     func closeSong() {
         activeSongId = ""
         activeSongLineIndex = 0
-        showEditSheet = false
-        editCursorPosition = 0
         save()
     }
 
@@ -55,8 +47,6 @@ final class AppState {
             "searchQuery": searchQuery,
             "activeSongId": activeSongId,
             "activeSongLineIndex": activeSongLineIndex,
-            "showEditSheet": showEditSheet,
-            "editCursorPosition": editCursorPosition,
         ]
         UserDefaults.standard.set(data, forKey: Self.key)
     }
@@ -71,7 +61,5 @@ final class AppState {
         searchQuery = data["searchQuery"] as? String ?? ""
         activeSongId = data["activeSongId"] as? String ?? ""
         activeSongLineIndex = data["activeSongLineIndex"] as? Int ?? 0
-        showEditSheet = data["showEditSheet"] as? Bool ?? false
-        editCursorPosition = data["editCursorPosition"] as? Int ?? 0
     }
 }

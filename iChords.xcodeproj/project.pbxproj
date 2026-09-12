@@ -12,13 +12,11 @@
 		2D077CD304D6690DF682382B /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AD3ECD9877DAEC078B026 /* Song.swift */; };
 		31DC1B7662D583864DC8BC2F /* SongLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FC92B0C60D2365E4232BD2 /* SongLine.swift */; };
 		34764EA8901A1EE427E8794D /* SongsterrService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569BDECE6613E034C02DFCAC /* SongsterrService.swift */; };
-		35CE87A40F76928131AFFDB6 /* ChordsTextEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22DE5D443B37FD21E2B12F8 /* ChordsTextEditor.swift */; };
 		44E1ED6943948D8E85EC95A1 /* ChordProParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4F3C3DCB1EF5445F7AE0A8 /* ChordProParser.swift */; };
 		4CC5F9900F137F7B45FF5275 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DECBBA7470008D4082B14FB2 /* LibraryView.swift */; };
 		4EA963102DB957AE3578B6B0 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4AE83CF6FC70C95B308CC9C /* SearchView.swift */; };
 		58D34ADD48E752DB809FEE94 /* PlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D423FBCE9DB2E5CB57958F /* PlayView.swift */; };
 		5908188A3D9917F72E0C541F /* SongResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB22E1E8F2E996BB980678B /* SongResult.swift */; };
-		5B6937B91AFB39362D199E69 /* EditChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E778DC5854EBBE8B16ECD7 /* EditChordsView.swift */; };
 		ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7D97C2CE62F9B980580B1E /* AppState.swift */; };
 		AEA29C2F5E314A2D76416456 /* RecentSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AC75E68A372328D03D4DA0 /* RecentSearch.swift */; };
 		C1F4307152A9787756F75B4B /* SchemaVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 804E700274BACB2748FF8897 /* SchemaVersions.swift */; };
@@ -49,8 +47,6 @@
 		7786D3B8BF38061F882F90B3 /* SongLineEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongLineEditing.swift; sourceTree = "<group>"; };
 		804E700274BACB2748FF8897 /* SchemaVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersions.swift; sourceTree = "<group>"; };
 		99BA19817F4C94C6A82560F7 /* PlaybackEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackEngine.swift; sourceTree = "<group>"; };
-		A1E778DC5854EBBE8B16ECD7 /* EditChordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditChordsView.swift; sourceTree = "<group>"; };
-		A22DE5D443B37FD21E2B12F8 /* ChordsTextEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordsTextEditor.swift; sourceTree = "<group>"; };
 		B5D423FBCE9DB2E5CB57958F /* PlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayView.swift; sourceTree = "<group>"; };
 		D3F8D78D9FFF7EC909B21448 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		DECBBA7470008D4082B14FB2 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
@@ -137,8 +133,6 @@
 		F3AE9B9CB0F59270EE428748 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				A22DE5D443B37FD21E2B12F8 /* ChordsTextEditor.swift */,
-				A1E778DC5854EBBE8B16ECD7 /* EditChordsView.swift */,
 				2CD38463E5F1A539BDA978B7 /* EditModeController.swift */,
 				DECBBA7470008D4082B14FB2 /* LibraryView.swift */,
 				B5D423FBCE9DB2E5CB57958F /* PlayView.swift */,
@@ -223,9 +217,7 @@
 				ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */,
 				44E1ED6943948D8E85EC95A1 /* ChordProParser.swift in Sources */,
 				DED990E01FA14C033EC3E869 /* ChordVersion.swift in Sources */,
-				35CE87A40F76928131AFFDB6 /* ChordsTextEditor.swift in Sources */,
 				FF0B14F964CE355D1D70EBC3 /* ContentView.swift in Sources */,
-				5B6937B91AFB39362D199E69 /* EditChordsView.swift in Sources */,
 				FFA160A87B0BED2D33BAEA59 /* EditModeController.swift in Sources */,
 				E8B31532875A18A632FFDFE2 /* ITunesService.swift in Sources */,
 				4CC5F9900F137F7B45FF5275 /* LibraryView.swift in Sources */,
