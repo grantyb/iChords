@@ -32,9 +32,12 @@ struct AutoScrollView<Content: View>: View {
         .onDisappear { ticker.stop() }
     }
 
+    /// The resolver sits behind the scroll view, not inside its content: a UIKit view
+    /// inside the content breaks pull-to-refresh's inset bookkeeping when the view
+    /// re-renders mid-refresh, leaving a blank gap above the content.
     @ViewBuilder
     private var scrollView: some View {
-        let base = ScrollView { content().background(ScrollViewResolver { scroller.scrollView = $0 }) }
+        let base = ScrollView { content() }.background(ScrollViewResolver { scroller.scrollView = $0 })
         if let onRefresh {
             base.refreshable { await onRefresh() }
         } else {
@@ -123,7 +126,7 @@ final class ScrollViewHandle {
     }
 }
 
-/// Zero-size view that locates its enclosing `UIScrollView` once it is in the hierarchy.
+/// Zero-size view that locates the nearest `UIScrollView` around it once it is in the hierarchy.
 private struct ScrollViewResolver: UIViewRepresentable {
     let onResolve: (UIScrollView) -> Void
 
@@ -141,19 +144,44 @@ private struct ScrollViewResolver: UIViewRepresentable {
 
         required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+        private var resolved = false
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if let scrollView = enclosingScrollView() { onResolve(scrollView) }
+            resolveIfNeeded()
         }
 
-        private func enclosingScrollView() -> UIScrollView? {
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            resolveIfNeeded()
+        }
+
+        private func resolveIfNeeded() {
+            guard !resolved, window != nil, let scrollView = nearestScrollView() else { return }
+            resolved = true
+            onResolve(scrollView)
+        }
+
+        /// Walks up the ancestors and, at each level, searches down for the closest scroll view.
+        private func nearestScrollView() -> UIScrollView? {
             var view = superview
             while let current = view {
-                if let scrollView = current as? UIScrollView { return scrollView }
+                if let found = current.firstScrollViewDescendant(excluding: self) { return found }
                 view = current.superview
             }
             return nil
         }
+    }
+}
+
+private extension UIView {
+    func firstScrollViewDescendant(excluding excluded: UIView) -> UIScrollView? {
+        if self === excluded { return nil }
+        if let scrollView = self as? UIScrollView { return scrollView }
+        for sub in subviews {
+            if let found = sub.firstScrollViewDescendant(excluding: excluded) { return found }
+        }
+        return nil
     }
 }
 
