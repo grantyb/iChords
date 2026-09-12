@@ -121,8 +121,8 @@ struct FretboardDiagram: View {
 
         init(size: CGSize, fretCount: Int) {
             nutWidth = size.width * 0.09
-            left = nutWidth; top = size.height * 0.08
-            width = size.width - nutWidth; height = size.height * 0.84
+            left = nutWidth; top = size.height * 0.16
+            width = size.width - nutWidth; height = size.height * 0.68
             fretGap = width / CGFloat(fretCount); stringGap = height / 5
         }
 
