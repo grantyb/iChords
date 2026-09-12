@@ -15,7 +15,8 @@ struct PlayView: View {
     // File linking
     @State private var showLinkDialog = false
     @State private var picker: DocumentPicker.Mode?
-    @State private var syncMessage: String?
+    @State private var syncError: String?
+    @State private var toast: String?
 
     // Edit mode
     @State private var isEditing = false
@@ -73,11 +74,12 @@ struct PlayView: View {
         .confirmationDialog(linkDialogTitle, isPresented: $showLinkDialog, titleVisibility: .visible) {
             linkDialogButtons
         }
-        .alert("File sync", isPresented: Binding(get: { syncMessage != nil }, set: { if !$0 { syncMessage = nil } })) {
-            Button("OK") { syncMessage = nil }
+        .alert("File sync", isPresented: Binding(get: { syncError != nil }, set: { if !$0 { syncError = nil } })) {
+            Button("OK") { syncError = nil }
         } message: {
-            Text(syncMessage ?? "")
+            Text(syncError ?? "")
         }
+        .overlay(alignment: .bottom) { ToastView(text: toast).padding(.bottom, 96) }
         .onChange(of: fileSync.importCount) {
             if !isEditing { loadSong() }
         }
@@ -271,10 +273,18 @@ struct PlayView: View {
 
     private var isLinked: Bool { song.linkedFileBookmark != nil }
 
-    /// Pull-to-refresh: fetch the linked file, staying quiet unless something went wrong.
     private func pullToRefresh() async {
-        let result = await fileSync.refresh(song, patience: .seconds(8))
-        if case .failed = result { syncMessage = result.message }
+        showSyncResult(await fileSync.refresh(song, patience: .seconds(8)))
+    }
+
+    /// Failures get an alert; anything else is a passing toast.
+    private func showSyncResult(_ result: SongFileSync.RefreshResult) {
+        if case .failed = result { syncError = result.message; return }
+        toast = result.message
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if toast == result.message { toast = nil }
+        }
     }
 
     private var linkDialogTitle: String {
@@ -285,7 +295,7 @@ struct PlayView: View {
     @ViewBuilder
     private var linkDialogButtons: some View {
         if isLinked {
-            Button("Reload from file") { Task { syncMessage = await fileSync.refresh(song, patience: .seconds(12)).message } }
+            Button("Reload from file") { Task { showSyncResult(await fileSync.refresh(song, patience: .seconds(12))) } }
             Button("Unlink", role: .destructive) { fileSync.unlink(song) }
         } else {
             Button("Save as a new file…") { picker = .export(exportTempURL()) }

@@ -56,8 +56,8 @@ final class SongFileSync {
 
         var message: String {
             switch self {
-            case .updated: "Updated from the file."
-            case .unchanged: "The copy of the file on this phone matches the song. If you just saved it on your Mac, iCloud may not have delivered it yet; it will be imported automatically when it arrives."
+            case .updated: "Updated from the file"
+            case .unchanged: "Already up to date. A recent save on the Mac may still be syncing."
             case .failed(let reason): reason
             }
         }

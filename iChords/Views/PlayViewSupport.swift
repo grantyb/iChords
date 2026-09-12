@@ -101,3 +101,27 @@ struct RoundedCorner: Shape {
         return Path(path.cgPath)
     }
 }
+
+/// Brief bottom-of-screen notice that fades in and out as `text` comes and goes.
+struct ToastView: View {
+    let text: String?
+
+    var body: some View {
+        ZStack {
+            if let text {
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundColor(Theme.text)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Theme.surface2, in: Capsule())
+                    .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
+                    .padding(.horizontal, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: text)
+        .allowsHitTesting(false)
+    }
+}
