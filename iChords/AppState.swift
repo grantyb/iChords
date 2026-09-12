@@ -12,6 +12,7 @@ final class AppState {
     /// Search sheet
     var showSearch: Bool = false
     var searchQuery: String = ""
+    var searchSource: SongSource = .songsterr
 
     /// Song view
     var activeSongId: String = ""
@@ -48,6 +49,7 @@ final class AppState {
             "favouritesOnly": favouritesOnly,
             "showSearch": showSearch,
             "searchQuery": searchQuery,
+            "searchSource": searchSource.rawValue,
             "activeSongId": activeSongId,
             "activeSongScrollOffset": activeSongScrollOffset,
             "chordInstrument": chordInstrument.rawValue,
@@ -63,6 +65,9 @@ final class AppState {
         favouritesOnly = data["favouritesOnly"] as? Bool ?? false
         showSearch = data["showSearch"] as? Bool ?? false
         searchQuery = data["searchQuery"] as? String ?? ""
+        if let raw = data["searchSource"] as? String, let source = SongSource(rawValue: raw) {
+            searchSource = source
+        }
         activeSongId = data["activeSongId"] as? String ?? ""
         activeSongScrollOffset = data["activeSongScrollOffset"] as? Double ?? 0
         if let raw = data["chordInstrument"] as? String, let inst = ChordInstrument(rawValue: raw) {

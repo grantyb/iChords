@@ -26,6 +26,7 @@
 		8EA2AF7D55AC0B1DFF03E6E3 /* ChordQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1CAF054302C4B09FE20A7A /* ChordQuality.swift */; };
 		9A6A85F4C03CDF62E641A5D3 /* SongSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26503844E267607343925BB2 /* SongSheetView.swift */; };
 		ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7D97C2CE62F9B980580B1E /* AppState.swift */; };
+		ACD88C74CB4F7F20C750DF44 /* UltimateGuitarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5D10AAA0A55A316AE1CECC9 /* UltimateGuitarService.swift */; };
 		AEA29C2F5E314A2D76416456 /* RecentSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22AC75E68A372328D03D4DA0 /* RecentSearch.swift */; };
 		BA687AC4CB4AB9996A046B1A /* LinkedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF22A51981DBC6D08E06379 /* LinkedFile.swift */; };
 		C1F4307152A9787756F75B4B /* SchemaVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 804E700274BACB2748FF8897 /* SchemaVersions.swift */; };
@@ -39,6 +40,7 @@
 		E8B31532875A18A632FFDFE2 /* ITunesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 760C91C06D6C251FEAE1AD21 /* ITunesService.swift */; };
 		F1D4446291B049A3E3C3024B /* GuitarVoicing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231140B5A7C9DC0858FEEDEC /* GuitarVoicing.swift */; };
 		F56208D59983F373F9848701 /* FileSongImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2CB397D1DD83CE1D23349A /* FileSongImporter.swift */; };
+		FA95CE563A51467AB5C7079E /* UltimateGuitarConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5327CD10F41B47E97426B18F /* UltimateGuitarConverter.swift */; };
 		FF0B14F964CE355D1D70EBC3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F8D78D9FFF7EC909B21448 /* ContentView.swift */; };
 		FFA160A87B0BED2D33BAEA59 /* EditModeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD38463E5F1A539BDA978B7 /* EditModeController.swift */; };
 /* End PBXBuildFile section */
@@ -55,6 +57,7 @@
 		469F208CBC0FD52E4D6DA6AB /* Chord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chord.swift; sourceTree = "<group>"; };
 		4C2CB397D1DD83CE1D23349A /* FileSongImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSongImporter.swift; sourceTree = "<group>"; };
 		4FFD3EEDF3DBEBBEC770582C /* iChordsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iChordsApp.swift; sourceTree = "<group>"; };
+		5327CD10F41B47E97426B18F /* UltimateGuitarConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltimateGuitarConverter.swift; sourceTree = "<group>"; };
 		537F44CC54E7047AB0D44869 /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
 		569BDECE6613E034C02DFCAC /* SongsterrService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsterrService.swift; sourceTree = "<group>"; };
 		580A9F946CDAD0E6D407B8E7 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -72,6 +75,7 @@
 		BADA2CCEE6C594DD5EF3D5BD /* ArtworkViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkViewer.swift; sourceTree = "<group>"; };
 		CCB3CE057A5C54342F861099 /* ChordDiagramViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDiagramViews.swift; sourceTree = "<group>"; };
 		D3F8D78D9FFF7EC909B21448 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D5D10AAA0A55A316AE1CECC9 /* UltimateGuitarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltimateGuitarService.swift; sourceTree = "<group>"; };
 		DECBBA7470008D4082B14FB2 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		ED1CAF054302C4B09FE20A7A /* ChordQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordQuality.swift; sourceTree = "<group>"; };
 		EDB22E1E8F2E996BB980678B /* SongResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongResult.swift; sourceTree = "<group>"; };
@@ -114,6 +118,7 @@
 			children = (
 				760C91C06D6C251FEAE1AD21 /* ITunesService.swift */,
 				569BDECE6613E034C02DFCAC /* SongsterrService.swift */,
+				D5D10AAA0A55A316AE1CECC9 /* UltimateGuitarService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -173,6 +178,7 @@
 			children = (
 				6F4F3C3DCB1EF5445F7AE0A8 /* ChordProParser.swift */,
 				9D606F3CA1AF2E6FCF088DF6 /* RawChordPro.swift */,
+				5327CD10F41B47E97426B18F /* UltimateGuitarConverter.swift */,
 			);
 			path = ChordPro;
 			sourceTree = "<group>";
@@ -298,6 +304,8 @@
 				9A6A85F4C03CDF62E641A5D3 /* SongSheetView.swift in Sources */,
 				34764EA8901A1EE427E8794D /* SongsterrService.swift in Sources */,
 				03853FBD2E8B34D85DC79187 /* Theme.swift in Sources */,
+				FA95CE563A51467AB5C7079E /* UltimateGuitarConverter.swift in Sources */,
+				ACD88C74CB4F7F20C750DF44 /* UltimateGuitarService.swift in Sources */,
 				D609946314B1E459AEC20BB3 /* iChordsApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

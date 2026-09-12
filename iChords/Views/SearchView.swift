@@ -11,16 +11,17 @@ struct SearchView: View {
     @State private var showFilePicker = false
     @State private var importError: String?
     @State private var query = ""
-    @State private var results: [SongsterrResult] = []
+    @State private var results: [SearchResult] = []
     @State private var loading = false
     @State private var searched = false
-    @State private var loadingSongId: Int?
+    @State private var loadingResultId: String?
     @State private var navigateToSong: Song?
 
     var body: some View {
         VStack(spacing: 0) {
             header
             searchBar
+            sourcePicker
             content
         }
         .background(Theme.bg)
@@ -121,6 +122,20 @@ struct SearchView: View {
         .padding(.bottom, 12)
     }
 
+    private var sourcePicker: some View {
+        @Bindable var state = appState
+        return Picker("Source", selection: $state.searchSource) {
+            ForEach(SongSource.allCases) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .onChange(of: appState.searchSource) {
+            appState.save()
+            if searched { performSearch() }
+        }
+    }
+
     @ViewBuilder
     private var content: some View {
         ScrollView {
@@ -181,7 +196,7 @@ struct SearchView: View {
         .padding(.bottom, 16)
     }
 
-    private func resultRow(_ result: SongsterrResult) -> some View {
+    private func resultRow(_ result: SearchResult) -> some View {
         Button {
             selectSong(result)
         } label: {
@@ -195,14 +210,19 @@ struct SearchView: View {
                         .font(.subheadline)
                         .foregroundColor(Theme.textDim)
                         .lineLimit(1)
+                    if let detail = result.detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundColor(Theme.textDim)
+                    }
                 }
 
                 Spacer()
 
-                if loadingSongId == result.songId {
+                if loadingResultId == result.id {
                     ProgressView()
                         .tint(Theme.accent)
-                } else if result.hasChords == true {
+                } else if result.hasChords {
                     Text("CHORDS")
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(0.5)
@@ -218,7 +238,7 @@ struct SearchView: View {
             .background(Theme.surface)
             .cornerRadius(10)
         }
-        .disabled(loadingSongId != nil)
+        .disabled(loadingResultId != nil)
         .padding(.bottom, 6)
     }
 
@@ -233,8 +253,7 @@ struct SearchView: View {
 
         Task {
             do {
-                let data = try await SongsterrService.search(query: trimmed)
-                results = data
+                results = try await appState.searchSource.search(query: trimmed)
                 saveRecentSearch(trimmed)
             } catch {
                 results = []
@@ -266,22 +285,22 @@ struct SearchView: View {
         }
     }
 
-    private func selectSong(_ result: SongsterrResult) {
-        loadingSongId = result.songId
+    private func selectSong(_ result: SearchResult) {
+        loadingResultId = result.id
 
         Task {
-            let sourceId = String(result.songId)
+            let sourceId = result.sourceId
 
             // Check if song already exists
-            if let existing = Song.findBySource("songsterr", sourceId: sourceId, context: modelContext) {
+            if let existing = Song.findBySource(result.source.rawValue, sourceId: sourceId, context: modelContext) {
                 existing.lastPlayedAt = Date()
                 navigateToSong = existing
-                loadingSongId = nil
+                loadingResultId = nil
                 return
             }
 
             // Fetch chords and artwork in parallel
-            async let chordsTask = SongsterrService.fetchChords(songId: result.songId)
+            async let chordsTask = result.fetchChords()
             async let artworkTask = ITunesService.fetchArtworkUrl(artist: result.artist, title: result.title)
 
             let chords = await chordsTask
@@ -292,7 +311,7 @@ struct SearchView: View {
             let titleSlug = Song.uniqueTitleSlug(artistSlug: artistSlug, baseSlug: baseTitleSlug, context: modelContext)
 
             let song = Song(
-                source: "songsterr",
+                source: result.source.rawValue,
                 sourceId: sourceId,
                 title: result.title,
                 artist: result.artist,
@@ -310,7 +329,7 @@ struct SearchView: View {
             modelContext.insert(version)
 
             navigateToSong = song
-            loadingSongId = nil
+            loadingResultId = nil
         }
     }
 }
