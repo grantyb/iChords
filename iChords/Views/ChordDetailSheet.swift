@@ -7,13 +7,15 @@ struct ChordSelection: Identifiable {
 }
 
 struct ChordDetailSheet: View {
+    @Environment(AppState.self) private var appState
     let symbol: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if let chord = Chord.parse(symbol) {
                 header(chord)
-                diagrams(chord)
+                instrumentPicker
+                diagram(chord)
             } else {
                 Text("Couldn't read the chord \"\(symbol)\".")
                     .foregroundColor(Theme.textDim)
@@ -44,40 +46,34 @@ struct ChordDetailSheet: View {
         }
     }
 
-    private func diagrams(_ chord: Chord) -> some View {
-        HStack(alignment: .top, spacing: 24) {
-            guitarColumn(chord)
-            pianoColumn(chord)
+    private var instrumentPicker: some View {
+        @Bindable var state = appState
+        return Picker("Instrument", selection: $state.chordInstrument) {
+            ForEach(ChordInstrument.allCases) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: appState.chordInstrument) { appState.save() }
+    }
+
+    @ViewBuilder
+    private func diagram(_ chord: Chord) -> some View {
+        switch appState.chordInstrument {
+        case .guitar: guitarDiagram(chord)
+        case .piano: PianoChordDiagram(chord: chord).frame(maxWidth: .infinity)
         }
     }
 
-    private func guitarColumn(_ chord: Chord) -> some View {
-        VStack(spacing: 6) {
-            if let voicing = GuitarVoicings.voicing(for: chord) {
-                GuitarChordDiagram(voicing: voicing)
-                    .frame(width: 136)
-            } else {
-                Text("No guitar shape known")
-                    .font(.caption)
-                    .foregroundColor(Theme.textDim)
-                    .frame(width: 136, height: 170)
-            }
-            caption("Guitar")
-        }
-    }
-
-    private func pianoColumn(_ chord: Chord) -> some View {
-        VStack(spacing: 6) {
-            PianoChordDiagram(chord: chord)
+    @ViewBuilder
+    private func guitarDiagram(_ chord: Chord) -> some View {
+        if let voicing = GuitarVoicings.voicing(for: chord) {
+            GuitarChordDiagram(voicing: voicing)
+                .frame(maxHeight: 260)
                 .frame(maxWidth: .infinity)
-            caption("Piano")
+        } else {
+            Text("No guitar shape known for this chord.")
+                .font(.subheadline)
+                .foregroundColor(Theme.textDim)
+                .frame(maxWidth: .infinity, minHeight: 120)
         }
-    }
-
-    private func caption(_ text: String) -> some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.semibold))
-            .tracking(1)
-            .foregroundColor(Theme.textDim)
     }
 }

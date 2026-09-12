@@ -17,6 +17,9 @@ final class AppState {
     var activeSongId: String = ""
     var activeSongScrollOffset: Double = 0
 
+    /// Chord detail sheet
+    var chordInstrument: ChordInstrument = .guitar
+
     // MARK: - Persistence
 
     private static let key = "appState"
@@ -47,6 +50,7 @@ final class AppState {
             "searchQuery": searchQuery,
             "activeSongId": activeSongId,
             "activeSongScrollOffset": activeSongScrollOffset,
+            "chordInstrument": chordInstrument.rawValue,
         ]
         UserDefaults.standard.set(data, forKey: Self.key)
     }
@@ -61,5 +65,14 @@ final class AppState {
         searchQuery = data["searchQuery"] as? String ?? ""
         activeSongId = data["activeSongId"] as? String ?? ""
         activeSongScrollOffset = data["activeSongScrollOffset"] as? Double ?? 0
+        if let raw = data["chordInstrument"] as? String, let inst = ChordInstrument(rawValue: raw) {
+            chordInstrument = inst
+        }
     }
+}
+
+enum ChordInstrument: String, CaseIterable, Identifiable {
+    case guitar = "Guitar"
+    case piano = "Piano"
+    var id: String { rawValue }
 }
