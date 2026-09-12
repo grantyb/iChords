@@ -11,6 +11,7 @@ struct PlayView: View {
     @State private var sheetLines: [SheetLine] = []
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
+    @State private var showArtwork = false
 
     // File linking
     @State private var showLinkDialog = false
@@ -67,6 +68,9 @@ struct PlayView: View {
         }
         .sheet(item: $selectedChord) { selection in
             ChordDetailSheet(symbol: selection.symbol)
+        }
+        .fullScreenCover(isPresented: $showArtwork) {
+            if let url = song.artworkUrl.flatMap(URL.init) { ArtworkViewer(url: url) }
         }
         .sheet(item: $picker) { mode in
             DocumentPicker(mode: mode) { url in try? fileSync.link(song, to: url) }
@@ -189,6 +193,7 @@ struct PlayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer(minLength: 0)
             artwork(size: 120, cornerRadius: 14)
+                .onTapGesture { showArtwork = true }
             heroTitles(parsed)
             chordPalette(ChordProParser.uniqueChords(in: parsed))
         }
