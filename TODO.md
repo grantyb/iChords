@@ -1,4 +1,3 @@
-Tap a chord to see how to play it
 Swipe left from off the left edge should navigate back to the library from the Play View
 
 Tablature editor:
