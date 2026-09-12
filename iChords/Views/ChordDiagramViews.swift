@@ -177,6 +177,12 @@ struct FretboardDiagram: View {
 /// Two-octave keyboard from C showing one voicing of the chord (see `Chord.pianoKeys`).
 struct PianoChordDiagram: View {
     let chord: Chord
+    var keys: [Int]
+
+    init(chord: Chord, keys: [Int]? = nil) {
+        self.chord = chord
+        self.keys = keys ?? chord.pianoKeys
+    }
     private let whiteOffsets = [0, 2, 4, 5, 7, 9, 11]
     private let blackOffsets = [1, 3, 6, 8, 10]
 
@@ -189,7 +195,7 @@ struct PianoChordDiagram: View {
         .aspectRatio(3.2, contentMode: .fit)
     }
 
-    private func isSounding(_ key: Int) -> Bool { chord.pianoKeys.contains(key) }
+    private func isSounding(_ key: Int) -> Bool { keys.contains(key) }
     private func isRoot(_ key: Int) -> Bool { key % 12 == chord.rootPitchClass }
 
     private func keyColor(_ key: Int, base: Color) -> Color {

@@ -48,13 +48,26 @@ struct Chord: Equatable {
         return foldIntoKeyboard([bass] + upper)
     }
 
+    /// Root position followed by each inversion. Slash chords and chords with more
+    /// than four notes offer only their single voicing.
+    var pianoVoicings: [[Int]] {
+        let root = rootPositionKeys
+        guard bassPitchClass == nil, root.count <= 4 else { return [pianoKeys] }
+        return (0..<root.count).map { inversion in
+            foldIntoKeyboard(Array(root.dropFirst(inversion)) + root.prefix(inversion).map { $0 + 12 })
+        }
+    }
+
     private var rootPositionKeys: [Int] {
         foldIntoKeyboard(quality.intervals.map { rootPitchClass + $0 })
     }
 
-    /// Any key past the top of the two-octave diagram is shown an octave lower.
+    /// Keeps the voicing on the two-octave diagram: drop it an octave when it fits,
+    /// otherwise show only the overflowing keys an octave lower.
     private func foldIntoKeyboard(_ keys: [Int]) -> [Int] {
-        keys.map { $0 >= 24 ? $0 - 12 : $0 }
+        guard let top = keys.max(), top >= 24 else { return keys }
+        if let bottom = keys.min(), bottom >= 12 { return keys.map { $0 - 12 } }
+        return keys.map { $0 >= 24 ? $0 - 12 : $0 }
     }
 
     var prefersFlats: Bool { rootName.hasSuffix("b") || (bassName?.hasSuffix("b") ?? false) }
