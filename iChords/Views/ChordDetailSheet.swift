@@ -63,7 +63,9 @@ struct ChordDetailSheet: View {
             pager(pages)
             caption(pages)
         }
-        .onChange(of: appState.chordInstrument) { page = 0 }
+        .onChange(of: appState.chordInstrument) { old, new in
+            if old == .piano || new == .piano || page >= pages.count { page = 0 }
+        }
     }
 
     private func pager(_ pages: [DiagramPage]) -> some View {
@@ -90,18 +92,27 @@ struct ChordDetailSheet: View {
     private func pages(for chord: Chord) -> [DiagramPage] {
         switch appState.chordInstrument {
         case .guitar: return guitarPages(chord)
-        case .fretboard: return [DiagramPage(id: 0, caption: "All chord tones, open to 12th fret", content: AnyView(FretboardDiagram(chord: chord)))]
+        case .fretboard: return fretboardPages(chord)
         case .piano: return pianoPages(chord)
         }
     }
 
     private func guitarPages(_ chord: Chord) -> [DiagramPage] {
+        voicingPages(chord) { AnyView(GuitarChordDiagram(voicing: $0)) }
+    }
+
+    private func fretboardPages(_ chord: Chord) -> [DiagramPage] {
+        voicingPages(chord) { AnyView(FretboardDiagram(voicing: $0)) }
+    }
+
+    /// One page per guitar position; the guitar and fretboard views share page numbers.
+    private func voicingPages(_ chord: Chord, render: (GuitarVoicing) -> AnyView) -> [DiagramPage] {
         let voicings = GuitarVoicings.voicings(for: chord)
         guard !voicings.isEmpty else {
             return [DiagramPage(id: 0, caption: "No guitar shape known for this chord.", content: AnyView(EmptyView()))]
         }
         return voicings.enumerated().map { i, v in
-            DiagramPage(id: i, caption: positionCaption(v), content: AnyView(GuitarChordDiagram(voicing: v)))
+            DiagramPage(id: i, caption: positionCaption(v), content: render(v))
         }
     }
 

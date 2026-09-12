@@ -91,86 +91,101 @@ struct GuitarChordDiagram: View {
     }
 }
 
-/// Horizontal neck, nut at the left, twelve frets, with every chord tone marked.
-/// High e is the top string, as on a fretboard chart.
+/// One voicing laid on a horizontal neck, nut at the left and high e on top, so
+/// the player can see how far up the fretboard the shape sits.
 struct FretboardDiagram: View {
-    let chord: Chord
-    private let fretCount = 12
-    private let openPitches = [4, 9, 2, 7, 11, 4]   // low E to high e
-    private let markerFrets = [3, 5, 7, 9, 12]
+    let voicing: GuitarVoicing
+    private let stringNames = ["E", "A", "D", "G", "B", "E"]   // low E to high e
+    private let markerFrets = [3, 5, 7, 9, 12, 15]
+
+    /// Enough frets to show the shape, never fewer than twelve.
+    private var fretCount: Int { max(12, voicing.highestFret + 1) }
 
     var body: some View {
         Canvas { context, size in
             let g = Grid(size: size, fretCount: fretCount)
+            drawWood(context, g)
             drawMarkers(context, g)
             drawFrets(context, g)
             drawStrings(context, g)
             drawNut(context, g)
-            drawTones(context, g)
+            drawStringLabels(context, g)
+            drawDots(context, g)
         }
-        .aspectRatio(2.6, contentMode: .fit)
+        .aspectRatio(2.4, contentMode: .fit)
     }
 
     private struct Grid {
-        let left: CGFloat, top: CGFloat, width: CGFloat, height: CGFloat
+        let nutWidth: CGFloat, left: CGFloat, top: CGFloat, width: CGFloat, height: CGFloat
         let fretGap: CGFloat, stringGap: CGFloat
 
         init(size: CGSize, fretCount: Int) {
-            left = size.width * 0.07; top = size.height * 0.1
-            width = size.width * 0.9; height = size.height * 0.8
+            nutWidth = size.width * 0.09
+            left = nutWidth; top = size.height * 0.08
+            width = size.width - nutWidth; height = size.height * 0.84
             fretGap = width / CGFloat(fretCount); stringGap = height / 5
         }
 
-        /// Row 0 is high e at the top; string index 5 (high e) maps to row 0.
         func y(string: Int) -> CGFloat { top + CGFloat(5 - string) * stringGap }
         func fretLine(_ fret: Int) -> CGFloat { left + CGFloat(fret) * fretGap }
-        func x(fret: Int) -> CGFloat { fret == 0 ? left - fretGap * 0.45 : fretLine(fret) - fretGap / 2 }
+        func x(fret: Int) -> CGFloat { fretLine(fret) - fretGap / 2 }
+    }
+
+    private func drawWood(_ context: GraphicsContext, _ g: Grid) {
+        let head = CGRect(x: 0, y: g.top - 4, width: g.nutWidth, height: g.height + 8)
+        context.fill(Path(head), with: .color(Color(red: 0.82, green: 0.66, blue: 0.42)))
+        let neck = CGRect(x: g.left, y: g.top - 4, width: g.width, height: g.height + 8)
+        context.fill(Path(neck), with: .color(Color(red: 0.24, green: 0.16, blue: 0.11)))
     }
 
     private func drawMarkers(_ context: GraphicsContext, _ g: Grid) {
-        for fret in markerFrets {
-            let count = fret == 12 ? 2 : 1
-            for i in 0..<count {
-                let y = g.top + g.height * (count == 1 ? 0.5 : (i == 0 ? 0.3 : 0.7))
-                let center = CGPoint(x: g.x(fret: fret), y: y)
-                context.fill(Path(ellipseIn: CGRect(x: center.x - 5, y: center.y - 5, width: 10, height: 10)), with: .color(Theme.textDim.opacity(0.35)))
+        for fret in markerFrets where fret <= fretCount {
+            let rows: [CGFloat] = fret == 12 ? [0.3, 0.7] : [0.5]
+            for row in rows {
+                let center = CGPoint(x: g.x(fret: fret), y: g.top + g.height * row)
+                context.fill(Path(ellipseIn: CGRect(x: center.x - 4, y: center.y - 4, width: 8, height: 8)), with: .color(Color.white.opacity(0.3)))
             }
         }
     }
 
     private func drawFrets(_ context: GraphicsContext, _ g: Grid) {
         var path = Path()
-        for f in 1...fretCount { path.move(to: CGPoint(x: g.fretLine(f), y: g.top)); path.addLine(to: CGPoint(x: g.fretLine(f), y: g.top + g.height)) }
-        context.stroke(path, with: .color(Theme.textDim), lineWidth: 1)
+        for f in 1...fretCount { path.move(to: CGPoint(x: g.fretLine(f), y: g.top - 4)); path.addLine(to: CGPoint(x: g.fretLine(f), y: g.top + g.height + 4)) }
+        context.stroke(path, with: .color(Color(white: 0.75)), lineWidth: 1.5)
     }
 
     private func drawStrings(_ context: GraphicsContext, _ g: Grid) {
         for s in 0..<6 {
             var path = Path()
-            path.move(to: CGPoint(x: g.left, y: g.y(string: s))); path.addLine(to: CGPoint(x: g.left + g.width, y: g.y(string: s)))
-            context.stroke(path, with: .color(Theme.text), lineWidth: 2.2 - CGFloat(s) * 0.3)
+            path.move(to: CGPoint(x: 0, y: g.y(string: s))); path.addLine(to: CGPoint(x: g.left + g.width, y: g.y(string: s)))
+            context.stroke(path, with: .color(Color(white: 0.85)), lineWidth: 2.4 - CGFloat(s) * 0.3)
         }
     }
 
     private func drawNut(_ context: GraphicsContext, _ g: Grid) {
-        context.fill(Path(CGRect(x: g.left - 2, y: g.top - 2, width: 4, height: g.height + 4)), with: .color(Theme.text))
+        context.fill(Path(CGRect(x: g.left - 3, y: g.top - 4, width: 5, height: g.height + 8)), with: .color(Color(white: 0.95)))
     }
 
-    private func drawTones(_ context: GraphicsContext, _ g: Grid) {
+    /// String name on the headstock, or a red cross when the string is muted.
+    private func drawStringLabels(_ context: GraphicsContext, _ g: Grid) {
         for s in 0..<6 {
-            for fret in 0...fretCount {
-                let pitchClass = (openPitches[s] + fret) % 12
-                guard chord.pitchClasses.contains(pitchClass) else { continue }
-                drawTone(context, pitchClass, at: CGPoint(x: g.x(fret: fret), y: g.y(string: s)))
-            }
+            let muted = voicing.frets[s] == nil
+            let label = Text(muted ? "×" : stringNames[s])
+                .font(.system(size: muted ? 18 : 12, weight: .semibold))
+                .foregroundColor(muted ? Color(red: 0.8, green: 0.2, blue: 0.2) : .black.opacity(0.75))
+            context.draw(context.resolve(label), at: CGPoint(x: g.nutWidth / 2, y: g.y(string: s)), anchor: .center)
         }
     }
 
-    private func drawTone(_ context: GraphicsContext, _ pitchClass: Int, at center: CGPoint) {
-        let isRoot = pitchClass == chord.rootPitchClass
-        context.fill(Path(ellipseIn: CGRect(x: center.x - 9, y: center.y - 9, width: 18, height: 18)), with: .color(isRoot ? Theme.sectionColor : Theme.accent))
-        let label = Text(NoteName.name(for: pitchClass, flats: chord.prefersFlats)).font(.system(size: 9, weight: .bold)).foregroundColor(.black)
-        context.draw(context.resolve(label), at: center, anchor: .center)
+    private func drawDots(_ context: GraphicsContext, _ g: Grid) {
+        for (s, fret) in voicing.frets.enumerated() {
+            guard let fret, fret > 0 else { continue }
+            let center = CGPoint(x: g.x(fret: fret), y: g.y(string: s))
+            context.fill(Path(ellipseIn: CGRect(x: center.x - 9, y: center.y - 9, width: 18, height: 18)), with: .color(Theme.accent))
+            guard voicing.fingers[s] > 0 else { continue }
+            let label = Text("\(voicing.fingers[s])").font(.system(size: 11, weight: .bold)).foregroundColor(.black)
+            context.draw(context.resolve(label), at: center, anchor: .center)
+        }
     }
 }
 
