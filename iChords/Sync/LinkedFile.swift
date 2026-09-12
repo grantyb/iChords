@@ -41,7 +41,7 @@ struct LinkedFile {
         try accessing {
             var text: String?
             try coordinate(reading: true) { text = try String(contentsOf: $0, encoding: .utf8) }
-            return text ?? ""
+            return (text ?? "").normalisingLineEndings()
         }
     }
 
@@ -80,5 +80,12 @@ struct LinkedFile {
             case .bookmarkUnresolvable: "The linked file can't be found any more. Unlink and link it again."
             }
         }
+    }
+}
+
+extension String {
+    /// Converts Windows (CRLF) and classic Mac (CR) line endings to plain newlines.
+    func normalisingLineEndings() -> String {
+        replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
     }
 }

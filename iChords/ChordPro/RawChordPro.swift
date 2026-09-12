@@ -58,7 +58,7 @@ enum RawChordPro {
 
     /// Splits raw source into displayable lines, grouping consecutive tab rows.
     static func sheetLines(from raw: String) -> [SheetLine] {
-        let rows = raw.components(separatedBy: "\n")
+        let rows = raw.normalisingLineEndings().components(separatedBy: "\n")
         var result: [SheetLine] = []
         var i = 0
         while i < rows.count {
