@@ -23,19 +23,24 @@ To run the project, use applescript to tell XCode to use the Run command from th
 
 1. **Search**: `SearchView` → `SongsterrService` → Songsterr API (two-step: metadata then ChordPro file) + iTunes API (artwork) → creates `Song` in SwiftData
 2. **Library**: `LibraryView` queries SwiftData for all non-deleted `Song` records
-3. **Playback**: `PlayView` loads a `Song`, instantiates `PlaybackEngine` which pre-computes chord timings, then drives auto-scroll and chord highlighting
+3. **Playback**: `PlayView` renders the song's raw ChordPro source via `SongSheetView` inside an `AutoScrollView` that scrolls at a user-set points-per-second rate. There is no timing model: the user nudges the sheet by dragging if it drifts.
 
 ### Key Layers
 
-- **`AppState`** (`@Observable`, UserDefaults-backed) — singleton for cross-view state: active song, sort preference, scroll position
-- **`PlaybackEngine`** — decoupled from UI; pre-computes timing for all chord events, supports speed adjustment and paragraph skipping
-- **`ChordProParser`** — regex-based parser that classifies lines as lyrics, tabs, or prose and extracts chord positions
+- **`AppState`** (`@Observable`, UserDefaults-backed) — singleton for cross-view state: active song, sort preference, scroll offset
+- **`AutoScrollController` / `AutoScrollView`** — play/pause state, points-per-second speed, and a display-link-driven `ScrollView` that pauses while the user drags and resumes where they let go
+- **`RawChordPro`** — classifies raw source lines (blank, tab group, directive, section, text) and styles inline `[chord]` markers; the sheet shows source as written, only tab lines get a custom renderer (`TabLineView`)
+- **`ChordProParser`** — regex-based parser used for title/artist and the unique-chord palette in the hero header
 - **`SongsterrService`** — async API client; fetches song list then resolves ChordPro URL via revision ID
-- **SwiftData models**: `Song` (core entity with soft-delete and play tracking), `ChordVersion` (edit history for rollback), `RecentSearch` (search cache)
+- **SwiftData models**: `Song` (core entity with soft-delete, play tracking, per-song `scrollSpeed`), `ChordVersion` (edit history), `RecentSearch` (search cache)
+
+### Deliberately removed
+
+Microphone chord detection, lyric speech tracking, and the per-beat timing/recording system were dead ends and have been deleted. Don't reintroduce timing-based "smart" scrolling; the design is a constant-rate scroll the player corrects by hand. `Song.linesData` remains in the schema but is unused.
 
 ### Data Persistence
 
-- **SwiftData** for all models — schema versioning defined in `SchemaVersions.swift` (V1→V2 adds `ChordVersion`)
+- **SwiftData** for all models — schema versioning defined in `SchemaVersions.swift`; all stages are lightweight. V5 was removed from the plan because its model was identical to V4, which breaks staged-migration checksums.
 - Songs use **soft deletes** (`deletedAt` timestamp) rather than hard deletion
 - `AppState` persists lightweight UI state to **UserDefaults**
 
