@@ -22,6 +22,9 @@ final class Song {
     var linesData: Data?
     /// Auto-scroll rate in points per second; nil until the user adjusts it.
     var scrollSpeed: Double?
+    /// Display name and security-scoped bookmark of an external .chordpro file this song mirrors.
+    var linkedFileName: String?
+    var linkedFileBookmark: Data?
 
     init(
         source: String? = nil,
