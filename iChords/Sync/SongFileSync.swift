@@ -52,12 +52,15 @@ final class SongFileSync {
     enum RefreshResult: Equatable {
         case updated
         case unchanged
+        /// The task was cancelled (for example the pull-to-refresh spinner was dismissed); nothing to report.
+        case cancelled
         case failed(String)
 
         var message: String {
             switch self {
             case .updated: "Updated from the file"
             case .unchanged: "Already up to date. A recent save on the Mac may still be syncing."
+            case .cancelled: ""
             case .failed(let reason): reason
             }
         }
@@ -83,6 +86,8 @@ final class SongFileSync {
             guard let text = try await changedText(of: file, for: song, within: patience) else { return .unchanged }
             importText(text, into: song)
             return .updated
+        } catch is CancellationError {
+            return .cancelled
         } catch {
             return .failed(error.localizedDescription)
         }

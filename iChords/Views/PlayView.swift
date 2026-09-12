@@ -273,12 +273,16 @@ struct PlayView: View {
 
     private var isLinked: Bool { song.linkedFileBookmark != nil }
 
+    /// Runs the fetch in its own task so it finishes even if SwiftUI cancels the
+    /// refresh gesture's task early.
     private func pullToRefresh() async {
-        showSyncResult(await fileSync.refresh(song, patience: .seconds(8)))
+        let fetch = Task { await fileSync.refresh(song, patience: .seconds(8)) }
+        showSyncResult(await fetch.value)
     }
 
-    /// Failures get an alert; anything else is a passing toast.
+    /// Failures get an alert; cancellations are silent; anything else is a passing toast.
     private func showSyncResult(_ result: SongFileSync.RefreshResult) {
+        if result == .cancelled { return }
         if case .failed = result { syncError = result.message; return }
         toast = result.message
         Task {
