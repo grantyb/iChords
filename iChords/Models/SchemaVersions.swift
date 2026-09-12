@@ -277,8 +277,8 @@ enum SchemaV4: VersionedSchema {
 // MARK: - Schema V5 (SongBeat timing: durationMs → durationNs in linesData JSON)
 // SwiftData models are unchanged; the migration rewrites the JSON blob.
 
-enum SchemaV5: VersionedSchema {
-    nonisolated(unsafe) static var versionIdentifier: Schema.Version = Schema.Version(5, 0, 0)
+enum SchemaV6: VersionedSchema {
+    nonisolated(unsafe) static var versionIdentifier: Schema.Version = Schema.Version(6, 0, 0)
 
     static var models: [any PersistentModel.Type] {
         [Song.self, RecentSearch.self, ChordVersion.self]
@@ -303,6 +303,7 @@ enum SchemaV5: VersionedSchema {
         var lastSessionAt: Date?
         var deletedAt: Date?
         var linesData: Data?
+        var scrollSpeed: Double?
 
         init() {
             self.id = UUID()
@@ -350,7 +351,7 @@ enum SchemaV5: VersionedSchema {
 
 enum iChordsMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV6.self]
     }
 
     static var stages: [MigrationStage] {
@@ -358,7 +359,9 @@ enum iChordsMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
             .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
-            .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
+            // V5 only changed the JSON payload inside linesData, so its model is
+            // identical to V4; keeping both confuses staged migration checksums.
+            .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV6.self),
         ]
     }
 }

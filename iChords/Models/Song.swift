@@ -20,6 +20,8 @@ final class Song {
     var lastSessionAt: Date?
     var deletedAt: Date?
     var linesData: Data?
+    /// Auto-scroll rate in points per second; nil until the user adjusts it.
+    var scrollSpeed: Double?
 
     init(
         source: String? = nil,

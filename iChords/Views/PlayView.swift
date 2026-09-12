@@ -35,6 +35,7 @@ struct PlayView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear {
             loadSong()
+            if let speed = song.scrollSpeed { scroller.pointsPerSecond = speed }
             scroller.pendingRestoreOffset = CGFloat(appState.activeSongScrollOffset)
             appState.openSong(id: song.id)
         }
@@ -43,6 +44,10 @@ struct PlayView: View {
             appState.activeSongScrollOffset = Double(scroller.offset)
             appState.closeSong()
             isEditing = false
+        }
+        .onChange(of: scroller.pointsPerSecond) { _, speed in
+            song.scrollSpeed = speed
+            try? modelContext.save()
         }
         .onChange(of: scroller.offset) { _, offset in
             appState.activeSongScrollOffset = Double(offset)
