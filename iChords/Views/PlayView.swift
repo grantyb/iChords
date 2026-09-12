@@ -273,11 +273,12 @@ struct PlayView: View {
 
     private var isLinked: Bool { song.linkedFileBookmark != nil }
 
-    /// Runs the fetch in its own task so it finishes even if SwiftUI cancels the
-    /// refresh gesture's task early.
+    /// Starts the fetch and lets the spinner retract after about a second. Holding the
+    /// refresh action open while the imported text replaced the sheet left the scroll
+    /// view stuck with the spinner's inset, so the fetch reports via toast instead.
     private func pullToRefresh() async {
-        let fetch = Task { await fileSync.refresh(song, patience: .seconds(8)) }
-        showSyncResult(await fetch.value)
+        Task { showSyncResult(await fileSync.refresh(song, patience: .seconds(8))) }
+        try? await Task.sleep(for: .seconds(1))
     }
 
     /// Failures get an alert; cancellations are silent; anything else is a passing toast.
