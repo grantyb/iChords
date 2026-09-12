@@ -92,17 +92,37 @@ enum RawChordPro {
     // MARK: - Styling
 
     /// Styles a raw line with inline `[chord]` markers highlighted in place.
-    static func attributed(_ raw: String, size: CGFloat) -> AttributedString {
+    /// When `tappable`, each chord carries a `chordURL` link so a Text can report taps via `openURL`.
+    static func attributed(_ raw: String, size: CGFloat, tappable: Bool = false) -> AttributedString {
         var result = AttributedString()
         let ns = raw as NSString
         var lastEnd = 0
         for match in chordPattern.matches(in: raw, range: NSRange(location: 0, length: ns.length)) {
             result += lyricRun(ns.substring(with: NSRange(location: lastEnd, length: match.range.location - lastEnd)), size: size)
-            result += chordRun(ns.substring(with: match.range), size: size)
+            result += chordRun(ns.substring(with: match.range), size: size, tappable: tappable)
             lastEnd = match.range.location + match.range.length
         }
         result += lyricRun(ns.substring(from: lastEnd), size: size)
         return result
+    }
+
+    // MARK: - Chord tap links
+
+    private static let chordURLScheme = "ichords-chord"
+
+    static func chordURL(for symbol: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = chordURLScheme
+        components.host = "chord"
+        components.queryItems = [URLQueryItem(name: "symbol", value: symbol)]
+        return components.url
+    }
+
+    /// The chord symbol encoded by `chordURL(for:)`, or nil for any other URL.
+    static func chordSymbol(from url: URL) -> String? {
+        guard url.scheme == chordURLScheme,
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
+        return items.first { $0.name == "symbol" }?.value
     }
 
     private static func lyricRun(_ text: String, size: CGFloat) -> AttributedString {
@@ -112,10 +132,11 @@ enum RawChordPro {
         return part
     }
 
-    private static func chordRun(_ text: String, size: CGFloat) -> AttributedString {
+    private static func chordRun(_ text: String, size: CGFloat, tappable: Bool) -> AttributedString {
         var part = AttributedString(text)
         part.foregroundColor = Theme.accent
         part.font = Font.system(size: size, weight: .bold, design: .monospaced)
+        if tappable { part.link = chordURL(for: String(text.dropFirst().dropLast())) }
         return part
     }
 }

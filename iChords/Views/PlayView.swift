@@ -9,6 +9,7 @@ struct PlayView: View {
     @State private var parsedSong: ParsedSong?
     @State private var sheetLines: [SheetLine] = []
     @State private var scroller = AutoScrollController()
+    @State private var selectedChord: ChordSelection?
 
     // Edit mode
     @State private var isEditing = false
@@ -56,6 +57,9 @@ struct PlayView: View {
         .sheet(item: Bindable(editMode).editingLine) { line in
             lineEditor(for: line)
         }
+        .sheet(item: $selectedChord) { selection in
+            ChordDetailSheet(symbol: selection.symbol)
+        }
     }
 
     @ToolbarContentBuilder
@@ -92,7 +96,7 @@ struct PlayView: View {
         AutoScrollView(controller: scroller) {
             VStack(alignment: .leading, spacing: 0) {
                 heroSection(parsed)
-                SongSheetView(lines: sheetLines)
+                SongSheetView(lines: sheetLines) { selectedChord = ChordSelection(symbol: $0) }
                 Spacer().frame(height: 240)
             }
         }
@@ -213,13 +217,15 @@ struct PlayView: View {
         if !chords.isEmpty {
             FlowLayout(spacing: 4) {
                 ForEach(chords, id: \.self) { chord in
-                    Text(chord)
-                        .font(.system(.caption2, design: .monospaced).bold())
-                        .foregroundColor(Theme.accent)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Theme.accent.opacity(0.15))
-                        .cornerRadius(4)
+                    Button { selectedChord = ChordSelection(symbol: chord) } label: {
+                        Text(chord)
+                            .font(.system(.caption2, design: .monospaced).bold())
+                            .foregroundColor(Theme.accent)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Theme.accent.opacity(0.15))
+                            .cornerRadius(4)
+                    }
                 }
             }
         }

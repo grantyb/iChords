@@ -3,6 +3,7 @@ import SwiftUI
 /// Renders the song's raw ChordPro source as compact, legible lines.
 struct SongSheetView: View {
     let lines: [SheetLine]
+    var onChordTap: (String) -> Void = { _ in }
     private let size = Theme.sheetFontSize
 
     var body: some View {
@@ -13,6 +14,13 @@ struct SongSheetView: View {
             }
         }
         .padding(.horizontal, 12)
+        .environment(\.openURL, OpenURLAction(handler: handleLink))
+    }
+
+    private func handleLink(_ url: URL) -> OpenURLAction.Result {
+        guard let symbol = RawChordPro.chordSymbol(from: url) else { return .systemAction }
+        onChordTap(symbol)
+        return .handled
     }
 
     @ViewBuilder
@@ -35,7 +43,7 @@ struct SongSheetView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 1)
         case .text(let text):
-            Text(RawChordPro.attributed(text, size: size))
+            Text(RawChordPro.attributed(text, size: size, tappable: true))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 1)
         }
