@@ -73,6 +73,7 @@ final class AppState {
 
 enum ChordInstrument: String, CaseIterable, Identifiable {
     case guitar = "Guitar"
+    case fretboard = "Fretboard"
     case piano = "Piano"
     var id: String { rawValue }
 }

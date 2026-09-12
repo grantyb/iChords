@@ -59,6 +59,7 @@ struct ChordDetailSheet: View {
     private func diagram(_ chord: Chord) -> some View {
         switch appState.chordInstrument {
         case .guitar: guitarDiagram(chord)
+        case .fretboard: FretboardDiagram(chord: chord).frame(maxWidth: .infinity)
         case .piano: PianoChordDiagram(chord: chord).frame(maxWidth: .infinity)
         }
     }
