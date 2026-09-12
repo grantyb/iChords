@@ -17,12 +17,25 @@ struct GuitarVoicing: Equatable {
 
 /// Looks up or derives a playable voicing for a chord.
 enum GuitarVoicings {
-    static func voicing(for chord: Chord) -> GuitarVoicing? {
-        if let open = openShapes[chord.symbol] { return open }
-        if chord.bassName != nil, let plain = Chord.parse(chord.rootName + chord.quality.suffix) {
-            return voicing(for: plain)
+    /// The most compact voicing, or nil if the chord type has no known shape.
+    static func voicing(for chord: Chord) -> GuitarVoicing? { voicings(for: chord).first }
+
+    /// Every known position for the chord, lowest on the neck first. Slash chords
+    /// without their own open shape fall back to the plain chord's positions.
+    static func voicings(for chord: Chord) -> [GuitarVoicing] {
+        var found = movableVoicings(for: chord)
+        if let open = openShapes[chord.symbol] {
+            found.insert(open, at: 0)
+        } else if chord.bassName != nil, let plain = Chord.parse(chord.rootName + chord.quality.suffix) {
+            return voicings(for: plain)
         }
-        return movableVoicing(for: chord)
+        return deduplicated(found)
+    }
+
+    private static func deduplicated(_ voicings: [GuitarVoicing]) -> [GuitarVoicing] {
+        var seen: [GuitarVoicing] = []
+        for v in voicings where !seen.contains(where: { $0.frets == v.frets }) { seen.append(v) }
+        return seen
     }
 
     // MARK: - Movable shapes
@@ -34,16 +47,22 @@ enum GuitarVoicings {
         let fingers: [Int]
     }
 
-    private static func movableVoicing(for chord: Chord) -> GuitarVoicing? {
-        let candidates = (shapes[chord.quality.suffix] ?? []).compactMap { realise($0, root: chord.rootPitchClass) }
-        return candidates.min { $0.highestFret < $1.highestFret }
+    private static func movableVoicings(for chord: Chord) -> [GuitarVoicing] {
+        let shapes = shapes[chord.quality.suffix] ?? []
+        return shapes.flatMap { realiseAll($0, root: chord.rootPitchClass) }
+            .sorted { $0.highestFret < $1.highestFret }
     }
 
-    private static func realise(_ shape: Shape, root: Int) -> GuitarVoicing? {
+    /// The shape at every root position that keeps all frets within reach.
+    private static func realiseAll(_ shape: Shape, root: Int) -> [GuitarVoicing] {
         let openPitch = shape.rootString == 0 ? 4 : 9   // E or A
-        var rootFret = ((root - openPitch) % 12 + 12) % 12
         let lowestOffset = shape.offsets.compactMap { $0 }.min() ?? 0
+        var rootFret = ((root - openPitch) % 12 + 12) % 12
         if rootFret + lowestOffset < 0 { rootFret += 12 }
+        return stride(from: rootFret, through: 15, by: 12).compactMap { realise(shape, at: $0) }
+    }
+
+    private static func realise(_ shape: Shape, at rootFret: Int) -> GuitarVoicing? {
         guard rootFret + (shape.offsets.compactMap { $0 }.max() ?? 0) <= 15 else { return nil }
         let frets = shape.offsets.map { $0.map { rootFret + $0 } }
         return GuitarVoicing(frets: frets, fingers: shape.fingers)
