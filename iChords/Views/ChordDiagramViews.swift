@@ -121,10 +121,14 @@ struct FretboardDiagram: View {
 
         init(size: CGSize, fretCount: Int) {
             nutWidth = size.width * 0.09
-            left = nutWidth; top = size.height * 0.16
-            width = size.width - nutWidth; height = size.height * 0.68
+            left = nutWidth; top = size.height * 0.14
+            width = size.width - nutWidth; height = size.height * 0.72
             fretGap = width / CGFloat(fretCount); stringGap = height / 5
         }
+
+        /// Wood and fret wires extend half a string gap beyond the outer strings.
+        var neckTop: CGFloat { top - stringGap / 2 }
+        var neckHeight: CGFloat { height + stringGap }
 
         func y(string: Int) -> CGFloat { top + CGFloat(5 - string) * stringGap }
         func fretLine(_ fret: Int) -> CGFloat { left + CGFloat(fret) * fretGap }
@@ -132,9 +136,9 @@ struct FretboardDiagram: View {
     }
 
     private func drawWood(_ context: GraphicsContext, _ g: Grid) {
-        let head = CGRect(x: 0, y: g.top - 4, width: g.nutWidth, height: g.height + 8)
+        let head = CGRect(x: 0, y: g.neckTop, width: g.nutWidth, height: g.neckHeight)
         context.fill(Path(head), with: .color(Color(red: 0.82, green: 0.66, blue: 0.42)))
-        let neck = CGRect(x: g.left, y: g.top - 4, width: g.width, height: g.height + 8)
+        let neck = CGRect(x: g.left, y: g.neckTop, width: g.width, height: g.neckHeight)
         context.fill(Path(neck), with: .color(Color(red: 0.24, green: 0.16, blue: 0.11)))
     }
 
@@ -150,7 +154,7 @@ struct FretboardDiagram: View {
 
     private func drawFrets(_ context: GraphicsContext, _ g: Grid) {
         var path = Path()
-        for f in 1...fretCount { path.move(to: CGPoint(x: g.fretLine(f), y: g.top - 4)); path.addLine(to: CGPoint(x: g.fretLine(f), y: g.top + g.height + 4)) }
+        for f in 1...fretCount { path.move(to: CGPoint(x: g.fretLine(f), y: g.neckTop)); path.addLine(to: CGPoint(x: g.fretLine(f), y: g.neckTop + g.neckHeight)) }
         context.stroke(path, with: .color(Color(white: 0.75)), lineWidth: 1.5)
     }
 
@@ -163,7 +167,7 @@ struct FretboardDiagram: View {
     }
 
     private func drawNut(_ context: GraphicsContext, _ g: Grid) {
-        context.fill(Path(CGRect(x: g.left - 3, y: g.top - 4, width: 5, height: g.height + 8)), with: .color(Color(white: 0.95)))
+        context.fill(Path(CGRect(x: g.left - 3, y: g.neckTop, width: 5, height: g.neckHeight)), with: .color(Color(white: 0.95)))
     }
 
     /// String name on the headstock, or a red cross when the string is muted.
