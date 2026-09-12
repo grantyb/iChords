@@ -4,12 +4,17 @@ import SwiftData
 struct PlayView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
+    @Environment(SongFileSync.self) private var fileSync
 
     @Bindable var song: Song
     @State private var parsedSong: ParsedSong?
     @State private var sheetLines: [SheetLine] = []
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
+
+    // File linking
+    @State private var showLinkDialog = false
+    @State private var picker: DocumentPicker.Mode?
 
     // Edit mode
     @State private var isEditing = false
@@ -36,6 +41,7 @@ struct PlayView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear {
             loadSong()
+            fileSync.refresh(song)
             if let speed = song.scrollSpeed { scroller.pointsPerSecond = speed }
             scroller.pendingRestoreOffset = CGFloat(appState.activeSongScrollOffset)
             appState.openSong(id: song.id)
@@ -60,6 +66,15 @@ struct PlayView: View {
         .sheet(item: $selectedChord) { selection in
             ChordDetailSheet(symbol: selection.symbol)
         }
+        .sheet(item: $picker) { mode in
+            DocumentPicker(mode: mode) { url in try? fileSync.link(song, to: url) }
+        }
+        .confirmationDialog(linkDialogTitle, isPresented: $showLinkDialog, titleVisibility: .visible) {
+            linkDialogButtons
+        }
+        .onChange(of: fileSync.importCount) {
+            if !isEditing { loadSong() }
+        }
     }
 
     @ToolbarContentBuilder
@@ -77,6 +92,10 @@ struct PlayView: View {
             }
         }
         ToolbarItemGroup(placement: .navigationBarTrailing) {
+            Button { showLinkDialog = true } label: {
+                Image(systemName: isLinked ? "icloud.fill" : "icloud")
+                    .foregroundColor(isLinked ? Theme.accent : Theme.textDim)
+            }
             Button {
                 toggleEditMode()
             } label: {
@@ -241,7 +260,40 @@ struct PlayView: View {
         sheetLines = RawChordPro.sheetLines(from: song.chords)
     }
 
+    // MARK: - File linking
+
+    private var isLinked: Bool { song.linkedFileBookmark != nil }
+
+    private var linkDialogTitle: String {
+        if let name = song.linkedFileName { return "Linked to \(name)" }
+        return "Keep this song in a file you can edit on your Mac, for example in iCloud Drive."
+    }
+
+    @ViewBuilder
+    private var linkDialogButtons: some View {
+        if isLinked {
+            Button("Reload from file") { fileSync.refresh(song) }
+            Button("Unlink", role: .destructive) { fileSync.unlink(song) }
+        } else {
+            Button("Save as a new file…") { picker = .export(exportTempURL()) }
+            Button("Link an existing file…") { picker = .open }
+        }
+    }
+
+    /// Writes the current text to a temp file so the export picker can copy it to the chosen folder.
+    private func exportTempURL() -> URL {
+        let safeName = "\(song.artist) - \(song.title)".components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(safeName).chordpro")
+        try? song.chords.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
     // MARK: - Edit mode
+
+    private func saveEdits() {
+        editMode.save(to: song, context: modelContext)
+        fileSync.writeBack(song)
+    }
 
     private func toggleEditMode() {
         if isEditing {
@@ -260,7 +312,7 @@ struct PlayView: View {
             uniqueChords: ChordProParser.uniqueChords(in: ChordProParser.parse(chords)),
             onSave: { newText in
                 editMode.update(id: line.id, text: newText)
-                editMode.save(to: song, context: modelContext)
+                saveEdits()
             }
         )
     }
@@ -277,7 +329,7 @@ struct PlayView: View {
             }
             .onMove { from, to in
                 editMode.move(from: from, to: to)
-                editMode.save(to: song, context: modelContext)
+                saveEdits()
             }
 
             Color.clear.frame(height: 40)
@@ -297,11 +349,11 @@ struct PlayView: View {
             Spacer(minLength: 8)
             rowButton("trash", tint: Theme.textDim.opacity(0.7)) {
                 editMode.delete(id: line.id)
-                editMode.save(to: song, context: modelContext)
+                saveEdits()
             }
             rowButton("plus.square.on.square", tint: Theme.accent.opacity(0.8)) {
                 editMode.duplicate(id: line.id)
-                editMode.save(to: song, context: modelContext)
+                saveEdits()
             }
         }
         .contentShape(Rectangle())

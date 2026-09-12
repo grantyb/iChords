@@ -5,6 +5,8 @@ import SwiftData
 struct iChordsApp: App {
     let modelContainer: ModelContainer
     @State private var appState = AppState()
+    @State private var fileSync = SongFileSync()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         do {
@@ -22,7 +24,12 @@ struct iChordsApp: App {
             ContentView()
                 .preferredColorScheme(.dark)
                 .environment(appState)
+                .environment(fileSync)
+                .onAppear { fileSync.start(context: modelContainer.mainContext) }
         }
         .modelContainer(modelContainer)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { fileSync.refreshAll() }
+        }
     }
 }
