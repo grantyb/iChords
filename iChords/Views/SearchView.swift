@@ -90,7 +90,8 @@ struct SearchView: View {
         HStack(spacing: 8) {
             TextField("Search songs, artists...", text: $query)
                 .textFieldStyle(.plain)
-                .padding(.horizontal, 12)
+                .padding(.leading, 12)
+                .padding(.trailing, 32)
                 .padding(.vertical, 10)
                 .background(Theme.surface)
                 .cornerRadius(10)
@@ -98,6 +99,7 @@ struct SearchView: View {
                 .submitLabel(.search)
                 .onSubmit { performSearch() }
                 .autocorrectionDisabled()
+                .overlay(alignment: .trailing) { clearButton }
 
             Button(action: performSearch) {
                 ZStack {
@@ -120,6 +122,23 @@ struct SearchView: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
+    }
+
+    @ViewBuilder
+    private var clearButton: some View {
+        if !query.isEmpty {
+            Button {
+                query = ""
+                results = []
+                searched = false
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundColor(Theme.textDim)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 8)
+            }
+            .accessibilityLabel("Clear search")
+        }
     }
 
     private var sourcePicker: some View {
