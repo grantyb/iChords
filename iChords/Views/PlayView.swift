@@ -183,34 +183,39 @@ struct PlayView: View {
         }
     }
 
+    /// Fills the top half of the sheet so the first lines sit mid-screen when playback
+    /// starts, rather than scrolling straight off the top.
     private func heroSection(_ parsed: ParsedSong) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 12) {
-                artwork(size: 40, cornerRadius: 8)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(parsed.title ?? song.title)
-                        .font(.subheadline.bold())
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                    Text(parsed.artist ?? song.artist)
-                        .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
-                        .lineLimit(1)
-                }
-                Spacer()
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            Spacer(minLength: 0)
+            artwork(size: 120, cornerRadius: 14)
+            heroTitles(parsed)
             chordPalette(ChordProParser.uniqueChords(in: parsed))
         }
-        .padding(8)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerRelativeFrame(.vertical, alignment: .bottom) { length, _ in length * 0.5 }
         .background {
             LinearGradient(colors: [Theme.bg.opacity(0.3), Theme.bg.opacity(0.85)],
                            startPoint: .top, endPoint: .bottom)
         }
         .background { blurredArtwork }
-        .frame(maxWidth: .infinity)
         .clipped()
         .cornerRadius(10, corners: [.bottomLeft, .bottomRight])
         .padding(.bottom, 8)
+    }
+
+    private func heroTitles(_ parsed: ParsedSong) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(parsed.title ?? song.title)
+                .font(.title2.bold())
+                .foregroundColor(.white)
+                .lineLimit(2)
+            Text(parsed.artist ?? song.artist)
+                .font(.headline)
+                .foregroundColor(.white.opacity(0.7))
+                .lineLimit(1)
+        }
     }
 
     @ViewBuilder
