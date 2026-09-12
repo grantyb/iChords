@@ -196,7 +196,7 @@ struct PlayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer(minLength: 0)
             artwork(size: 120, cornerRadius: 14)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { artworkFrame = $0 }
+                .background { artworkFrameReader }
                 .onTapGesture { withTransaction(Transaction.instant) { showArtwork = true } }
             heroTitles(parsed)
             chordPalette(ChordProParser.uniqueChords(in: parsed))
@@ -212,6 +212,13 @@ struct PlayView: View {
         .clipped()
         .cornerRadius(10, corners: [.bottomLeft, .bottomRight])
         .padding(.bottom, 8)
+    }
+
+    /// Tracks the thumbnail's screen frame so the viewer can zoom out of it.
+    private var artworkFrameReader: some View {
+        GeometryReader { proxy in
+            Color.clear.onChange(of: proxy.frame(in: .global), initial: true) { _, frame in artworkFrame = frame }
+        }
     }
 
     private func heroTitles(_ parsed: ParsedSong) -> some View {

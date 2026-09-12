@@ -16,9 +16,8 @@ struct ArtworkViewer: View {
             ZStack {
                 Color.black.opacity(expanded ? zoom.backdropOpacity : 0)
                 image
-                    .clipShape(RoundedRectangle(cornerRadius: expanded ? 0 : 14))
-                    .frame(width: width(in: proxy), height: width(in: proxy))
-                    .position(center(in: proxy))
+                    .frame(width: proxy.size.width, height: proxy.size.width)
+                    .modifier(GrowFromThumbnail(progress: expanded ? 1 : 0, source: sourceFrame, container: proxy.size))
                     .scaleEffect(zoom.scale)
                     .offset(zoom.offset)
                     .gesture(drag.simultaneously(with: magnify))
@@ -29,14 +28,6 @@ struct ArtworkViewer: View {
         .presentationBackground(.clear)
         .statusBarHidden()
         .onAppear { withAnimation(.spring(duration: 0.35)) { expanded = true } }
-    }
-
-    private func width(in proxy: GeometryProxy) -> CGFloat {
-        expanded ? proxy.size.width : sourceFrame.width
-    }
-
-    private func center(in proxy: GeometryProxy) -> CGPoint {
-        expanded ? CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2) : CGPoint(x: sourceFrame.midX, y: sourceFrame.midY)
     }
 
     private var image: some View {
@@ -73,6 +64,36 @@ struct ArtworkViewer: View {
             try? await Task.sleep(for: .milliseconds(240))
             withTransaction(Transaction.instant) { dismiss() }
         }
+    }
+}
+
+/// Zooms a full-width image out of the thumbnail's frame. Scale, corner radius and
+/// position all derive from one animated `progress`, so they stay in step and the
+/// whole picture scales rather than being revealed by a growing frame.
+private struct GrowFromThumbnail: ViewModifier, Animatable {
+    var progress: CGFloat
+    let source: CGRect
+    let container: CGSize
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    private var startScale: CGFloat { max(0.01, source.width / container.width) }
+    private var scale: CGFloat { startScale + (1 - startScale) * progress }
+    private var cornerRadius: CGFloat { 14 / startScale * (1 - progress) }
+
+    private var center: CGPoint {
+        CGPoint(x: source.midX + (container.width / 2 - source.midX) * progress,
+                y: source.midY + (container.height / 2 - source.midY) * progress)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .scaleEffect(scale)
+            .position(center)
     }
 }
 
