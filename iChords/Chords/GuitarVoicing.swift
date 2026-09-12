@@ -6,12 +6,32 @@ struct GuitarVoicing: Equatable {
     let frets: [Int?]
     let fingers: [Int]
 
+    init(frets: [Int?], fingers: [Int]) {
+        self.frets = frets
+        self.fingers = fingers
+    }
+
     var lowestFrettedFret: Int { frets.compactMap { $0 }.filter { $0 > 0 }.min() ?? 1 }
     var highestFret: Int { frets.compactMap { $0 }.max() ?? 0 }
 
     /// Fret shown at the top of the diagram; open chords start at 1.
     var baseFret: Int {
         highestFret <= 4 ? 1 : lowestFrettedFret
+    }
+
+    /// Parses a `ChordShapeTable` entry: "x,0,2,2,2,0|123". Fingers are consumed one
+    /// digit per fretted string; strings past the end of the digits are unfingered.
+    init?(encoded: String) {
+        let parts = encoded.split(separator: "|", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return nil }
+        let frets = parts[0].split(separator: ",").map { $0 == "x" ? nil : Int($0) }
+        guard frets.count == 6 else { return nil }
+        var digits = parts[1].compactMap { $0.wholeNumberValue }
+        let fingers = frets.map { fret -> Int in
+            guard let fret, fret > 0, !digits.isEmpty else { return 0 }
+            return digits.removeFirst()
+        }
+        self.init(frets: frets, fingers: fingers)
     }
 }
 
@@ -23,13 +43,24 @@ enum GuitarVoicings {
     /// Every known position for the chord, lowest on the neck first. Slash chords
     /// without their own open shape fall back to the plain chord's positions.
     static func voicings(for chord: Chord) -> [GuitarVoicing] {
-        var found = movableVoicings(for: chord)
+        let table = tableVoicings(for: chord)
+        var found = table.isEmpty ? movableVoicings(for: chord) : table
         if let open = openShapes[chord.symbol] {
             found.insert(open, at: 0)
         } else if chord.bassName != nil, let plain = Chord.parse(chord.rootName + chord.quality.suffix) {
             return voicings(for: plain)
         }
         return deduplicated(found)
+    }
+
+    // MARK: - Chord dictionary shapes
+
+    private static let tableSuffixes = ["maj7": "Maj7", "maj9": "Maj9", "maj11": "Maj11", "maj13": "Maj13"]
+
+    private static func tableVoicings(for chord: Chord) -> [GuitarVoicing] {
+        let root = NoteName.name(for: chord.rootPitchClass, flats: true)
+        let suffix = tableSuffixes[chord.quality.suffix] ?? chord.quality.suffix
+        return (ChordShapeTable.shapes[root + suffix] ?? []).compactMap(GuitarVoicing.init(encoded:))
     }
 
     private static func deduplicated(_ voicings: [GuitarVoicing]) -> [GuitarVoicing] {
