@@ -11,8 +11,7 @@ struct PlayView: View {
     @State private var sheetLines: [SheetLine] = []
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
-    @State private var showArtwork = false
-    @State private var artworkFrame: CGRect = .zero
+    @State private var artworkPresentation: ArtworkPresentation?
 
     // File linking
     @State private var showLinkDialog = false
@@ -70,11 +69,7 @@ struct PlayView: View {
         .sheet(item: $selectedChord) { selection in
             ChordDetailSheet(symbol: selection.symbol)
         }
-        .fullScreenCover(isPresented: $showArtwork) {
-            if let url = song.artworkUrl.flatMap(URL.init) {
-                ArtworkViewer(url: url, sourceFrame: artworkFrame)
-            }
-        }
+        .fullScreenCover(item: $artworkPresentation) { ArtworkViewer(presentation: $0) }
         .sheet(item: $picker) { mode in
             DocumentPicker(mode: mode) { url in try? fileSync.link(song, to: url) }
         }
@@ -196,8 +191,7 @@ struct PlayView: View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer(minLength: 0)
             artwork(size: 120, cornerRadius: 14)
-                .background { artworkFrameReader }
-                .onTapGesture { withTransaction(Transaction.instant) { showArtwork = true } }
+                .overlay { artworkTapTarget }
             heroTitles(parsed)
             chordPalette(ChordProParser.uniqueChords(in: parsed))
         }
@@ -214,10 +208,15 @@ struct PlayView: View {
         .padding(.bottom, 8)
     }
 
-    /// Tracks the thumbnail's screen frame so the viewer can zoom out of it.
-    private var artworkFrameReader: some View {
+    /// Measures the thumbnail's screen frame at the moment of the tap so the viewer
+    /// zooms out of exactly where it is.
+    private var artworkTapTarget: some View {
         GeometryReader { proxy in
-            Color.clear.onChange(of: proxy.frame(in: .global), initial: true) { _, frame in artworkFrame = frame }
+            Color.clear.contentShape(Rectangle()).onTapGesture {
+                guard let url = song.artworkUrl.flatMap(URL.init) else { return }
+                let presentation = ArtworkPresentation(url: url, sourceFrame: proxy.frame(in: .global))
+                withTransaction(Transaction.instant) { artworkPresentation = presentation }
+            }
         }
     }
 

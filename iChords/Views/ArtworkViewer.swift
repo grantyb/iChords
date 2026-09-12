@@ -1,12 +1,19 @@
 import SwiftUI
 
+/// What to show and where it grows from. Presented as one item so the frame and
+/// the URL always arrive together.
+struct ArtworkPresentation: Identifiable {
+    let url: URL
+    /// The thumbnail's frame in screen coordinates at the moment it was tapped.
+    let sourceFrame: CGRect
+    var id: String { url.absoluteString }
+}
+
 /// Full-screen artwork that grows out of the header thumbnail. Pinch or double-tap
 /// to zoom, drag to pan while zoomed, and flick the unzoomed image in any direction
 /// to send it away, revealing the thumbnail still sitting underneath.
 struct ArtworkViewer: View {
-    let url: URL
-    /// The thumbnail's frame in screen coordinates; where the image starts from.
-    let sourceFrame: CGRect
+    let presentation: ArtworkPresentation
     @Environment(\.dismiss) private var dismiss
     @State private var expanded = false
     @State private var zoom = ZoomState()
@@ -17,7 +24,9 @@ struct ArtworkViewer: View {
                 Color.black.opacity(expanded ? zoom.backdropOpacity : 0)
                 image
                     .frame(width: proxy.size.width, height: proxy.size.width)
-                    .modifier(GrowFromThumbnail(progress: expanded ? 1 : 0, source: sourceFrame, container: proxy.size))
+                    .clipped()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .modifier(GrowFromThumbnail(progress: expanded ? 1 : 0, source: presentation.sourceFrame))
                     .scaleEffect(zoom.scale)
                     .offset(zoom.offset)
                     .gesture(drag.simultaneously(with: magnify))
@@ -31,7 +40,7 @@ struct ArtworkViewer: View {
     }
 
     private var image: some View {
-        AsyncImage(url: url) { image in
+        AsyncImage(url: presentation.url) { image in
             image.resizable().aspectRatio(contentMode: .fill)
         } placeholder: {
             ProgressView().tint(.white)
@@ -67,32 +76,28 @@ struct ArtworkViewer: View {
     }
 }
 
-/// Zooms a full-width image out of the thumbnail's frame. Scale and position derive
-/// from one animated `progress`, so the whole picture scales rather than being
-/// revealed by a growing frame. Corners stay square throughout.
-private struct GrowFromThumbnail: ViewModifier, Animatable {
+/// Zooms a full-width image out of the thumbnail's frame: one affine transform per
+/// frame, scaling about the image centre and translating towards the thumbnail, so
+/// scale and position can never drift apart. Corners stay square throughout.
+private struct GrowFromThumbnail: GeometryEffect {
     var progress: CGFloat
     let source: CGRect
-    let container: CGSize
 
     nonisolated var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
     }
 
-    private var startScale: CGFloat { max(0.01, source.width / container.width) }
-    private var scale: CGFloat { startScale + (1 - startScale) * progress }
-
-    private var center: CGPoint {
-        CGPoint(x: source.midX + (container.width / 2 - source.midX) * progress,
-                y: source.midY + (container.height / 2 - source.midY) * progress)
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .clipped()
-            .scaleEffect(scale)
-            .position(center)
+    /// `size` is the full screen: the image sits centred in a screen-sized frame.
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        let startScale = max(0.01, source.width / size.width)
+        let scale = startScale + (1 - startScale) * progress
+        let dx = (source.midX - size.width / 2) * (1 - progress)
+        let dy = (source.midY - size.height / 2) * (1 - progress)
+        let transform = CGAffineTransform(translationX: size.width / 2 + dx, y: size.height / 2 + dy)
+            .scaledBy(x: scale, y: scale)
+            .translatedBy(x: -size.width / 2, y: -size.height / 2)
+        return ProjectionTransform(transform)
     }
 }
 
