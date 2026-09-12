@@ -8,6 +8,7 @@ struct PlayView: View {
     @Bindable var song: Song
     @State private var parsedSong: ParsedSong?
     @State private var sheetLines: [SheetLine] = []
+    @State private var scroller = AutoScrollController()
 
     // Edit mode
     @State private var isEditing = false
@@ -20,6 +21,7 @@ struct PlayView: View {
                     editModeContent(parsed)
                 } else {
                     sheet(parsed)
+                    controls
                 }
             } else {
                 ProgressView("Loading...")
@@ -33,12 +35,18 @@ struct PlayView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear {
             loadSong()
+            scroller.pendingRestoreOffset = CGFloat(appState.activeSongScrollOffset)
             appState.openSong(id: song.id)
-            song.recordSession()
         }
         .onDisappear {
+            scroller.isPlaying = false
+            appState.activeSongScrollOffset = Double(scroller.offset)
             appState.closeSong()
             isEditing = false
+        }
+        .onChange(of: scroller.offset) { _, offset in
+            appState.activeSongScrollOffset = Double(offset)
+            appState.save()
         }
         .sheet(item: Bindable(editMode).editingLine) { line in
             lineEditor(for: line)
@@ -76,12 +84,65 @@ struct PlayView: View {
     // MARK: - Sheet
 
     private func sheet(_ parsed: ParsedSong) -> some View {
-        ScrollView {
+        AutoScrollView(controller: scroller) {
             VStack(alignment: .leading, spacing: 0) {
                 heroSection(parsed)
                 SongSheetView(lines: sheetLines)
                 Spacer().frame(height: 240)
             }
+        }
+    }
+
+    // MARK: - Controls
+
+    private var controls: some View {
+        HStack(spacing: 8) {
+            playButton
+            speedButton("minus", key: "-") { scroller.bumpSpeed(-AutoScrollController.speedStep) }
+            speedSlider
+            speedButton("plus", key: "=") { scroller.bumpSpeed(AutoScrollController.speedStep) }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+        .background { Theme.surface.ignoresSafeArea(edges: .bottom) }
+        .overlay(alignment: .top) { Rectangle().fill(Theme.surface2).frame(height: 1) }
+    }
+
+    private var playButton: some View {
+        Button {
+            scroller.togglePlay()
+            if scroller.isPlaying { song.recordSession() }
+        } label: {
+            ZStack {
+                Circle().fill(scroller.isPlaying ? Theme.surface2 : Theme.accent)
+                Image(systemName: scroller.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.title3)
+                    .foregroundColor(scroller.isPlaying ? Theme.accent : .black)
+            }
+            .frame(width: 52, height: 52)
+        }
+        .keyboardShortcut(.space, modifiers: [])
+    }
+
+    private func speedButton(_ systemImage: String, key: KeyEquivalent, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundColor(Theme.text)
+                .frame(width: 44, height: 44)
+                .background(Circle().stroke(Theme.surface2, lineWidth: 1))
+        }
+        .keyboardShortcut(key, modifiers: [])
+    }
+
+    private var speedSlider: some View {
+        VStack(spacing: 0) {
+            Text("\(Int(scroller.pointsPerSecond.rounded())) px/s")
+                .font(.system(.caption2, design: .monospaced))
+                .foregroundColor(Theme.textDim)
+            Slider(value: Bindable(scroller).pointsPerSecond,
+                   in: AutoScrollController.minSpeed...AutoScrollController.maxSpeed)
+                .tint(Theme.accent)
         }
     }
 

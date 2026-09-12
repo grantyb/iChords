@@ -15,7 +15,7 @@ final class AppState {
 
     /// Song view
     var activeSongId: String = ""
-    var activeSongLineIndex: Int = 0
+    var activeSongScrollOffset: Double = 0
 
     // MARK: - Persistence
 
@@ -28,14 +28,14 @@ final class AppState {
     /// Navigate to a song
     func openSong(id: UUID) {
         activeSongId = id.uuidString
-        activeSongLineIndex = 0
+        activeSongScrollOffset = 0
         save()
     }
 
     /// Return to library
     func closeSong() {
         activeSongId = ""
-        activeSongLineIndex = 0
+        activeSongScrollOffset = 0
         save()
     }
 
@@ -46,7 +46,7 @@ final class AppState {
             "showSearch": showSearch,
             "searchQuery": searchQuery,
             "activeSongId": activeSongId,
-            "activeSongLineIndex": activeSongLineIndex,
+            "activeSongScrollOffset": activeSongScrollOffset,
         ]
         UserDefaults.standard.set(data, forKey: Self.key)
     }
@@ -60,6 +60,6 @@ final class AppState {
         showSearch = data["showSearch"] as? Bool ?? false
         searchQuery = data["searchQuery"] as? String ?? ""
         activeSongId = data["activeSongId"] as? String ?? ""
-        activeSongLineIndex = data["activeSongLineIndex"] as? Int ?? 0
+        activeSongScrollOffset = data["activeSongScrollOffset"] as? Double ?? 0
     }
 }

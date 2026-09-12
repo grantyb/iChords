@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		03853FBD2E8B34D85DC79187 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 580A9F946CDAD0E6D407B8E7 /* Theme.swift */; };
 		2D077CD304D6690DF682382B /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AD3ECD9877DAEC078B026 /* Song.swift */; };
+		2E1ED920E80489995F31359D /* AutoScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8631EEE208615165FDDEB5E3 /* AutoScrollView.swift */; };
+		334858409AD7F2D441D6540A /* AutoScrollController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A40D7EC2D60D9E378F6377 /* AutoScrollController.swift */; };
 		34764EA8901A1EE427E8794D /* SongsterrService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569BDECE6613E034C02DFCAC /* SongsterrService.swift */; };
 		44E1ED6943948D8E85EC95A1 /* ChordProParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4F3C3DCB1EF5445F7AE0A8 /* ChordProParser.swift */; };
 		4CC5F9900F137F7B45FF5275 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DECBBA7470008D4082B14FB2 /* LibraryView.swift */; };
@@ -44,7 +46,9 @@
 		760C91C06D6C251FEAE1AD21 /* ITunesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ITunesService.swift; sourceTree = "<group>"; };
 		7786D3B8BF38061F882F90B3 /* SongLineEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongLineEditing.swift; sourceTree = "<group>"; };
 		804E700274BACB2748FF8897 /* SchemaVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaVersions.swift; sourceTree = "<group>"; };
+		8631EEE208615165FDDEB5E3 /* AutoScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoScrollView.swift; sourceTree = "<group>"; };
 		9D606F3CA1AF2E6FCF088DF6 /* RawChordPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawChordPro.swift; sourceTree = "<group>"; };
+		A6A40D7EC2D60D9E378F6377 /* AutoScrollController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoScrollController.swift; sourceTree = "<group>"; };
 		B5D423FBCE9DB2E5CB57958F /* PlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayView.swift; sourceTree = "<group>"; };
 		D3F8D78D9FFF7EC909B21448 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		DECBBA7470008D4082B14FB2 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
@@ -62,6 +66,15 @@
 				690ED3ABE593D7C9C90E7625 /* iChords.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		3CB5A729974A66AE37F7934F /* Playback */ = {
+			isa = PBXGroup;
+			children = (
+				A6A40D7EC2D60D9E378F6377 /* AutoScrollController.swift */,
+				8631EEE208615165FDDEB5E3 /* AutoScrollView.swift */,
+			);
+			path = Playback;
 			sourceTree = "<group>";
 		};
 		A665D6BC808E18D8415F5A3F /* Services */ = {
@@ -103,6 +116,7 @@
 				580A9F946CDAD0E6D407B8E7 /* Theme.swift */,
 				EF2263EA6AC477F455A321E2 /* ChordPro */,
 				DE6248989571ACFEFD764FCB /* Models */,
+				3CB5A729974A66AE37F7934F /* Playback */,
 				A665D6BC808E18D8415F5A3F /* Services */,
 				F3AE9B9CB0F59270EE428748 /* Views */,
 			);
@@ -204,6 +218,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */,
+				334858409AD7F2D441D6540A /* AutoScrollController.swift in Sources */,
+				2E1ED920E80489995F31359D /* AutoScrollView.swift in Sources */,
 				44E1ED6943948D8E85EC95A1 /* ChordProParser.swift in Sources */,
 				DED990E01FA14C033EC3E869 /* ChordVersion.swift in Sources */,
 				FF0B14F964CE355D1D70EBC3 /* ContentView.swift in Sources */,
