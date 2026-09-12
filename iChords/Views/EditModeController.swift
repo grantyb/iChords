@@ -53,12 +53,7 @@ final class EditModeController {
 
     // MARK: - Row rendering helpers
 
-    func sectionName(_ text: String) -> String {
-        if let r = text.range(of: #"(?<=:\s)[\w ]+(?=\})"#, options: .regularExpression) {
-            return String(text[r])
-        }
-        return text.hasSuffix(":") ? String(text.dropLast()).trimmingCharacters(in: .whitespaces) : text
-    }
+    func sectionName(_ text: String) -> String { RawChordPro.sectionTitle(text) }
 
     // MARK: - Private
 

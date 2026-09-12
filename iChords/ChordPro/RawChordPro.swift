@@ -36,10 +36,26 @@ enum RawChordPro {
         isTabLine(text.components(separatedBy: "\n").first ?? text)
     }
 
+    /// Headings are Markdown-style `# Title` lines, `{start_of_...}` directives, or
+    /// bare names from the common-section list (Verse 2, Chorus:, Solo).
     static func isSectionHeader(_ text: String) -> Bool {
         let t = text.trimmingCharacters(in: .whitespaces)
-        return sectionPattern.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
+        return isMarkdownHeading(t)
+            || sectionPattern.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
             || t.hasPrefix("{start_of_")
+    }
+
+    static func isMarkdownHeading(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespaces).hasPrefix("#")
+    }
+
+    /// The display title for a heading line: `## Instrumental:` becomes `Instrumental`,
+    /// `{start_of_verse: Verse 1}` becomes `Verse 1`.
+    static func sectionTitle(_ text: String) -> String {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if let r = t.range(of: #"(?<=:\s)[\w ]+(?=\})"#, options: .regularExpression) { return String(t[r]) }
+        let stripped = t.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces)
+        return stripped.hasSuffix(":") ? String(stripped.dropLast()).trimmingCharacters(in: .whitespaces) : stripped
     }
 
     static func isDirective(_ text: String) -> Bool {
@@ -84,7 +100,7 @@ enum RawChordPro {
         let trimmed = row.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty { return .blank }
         if isHiddenDirective(trimmed) { return nil }
-        if isSectionHeader(trimmed) { return .section(trimmed) }
+        if isSectionHeader(trimmed) { return .section(isMarkdownHeading(trimmed) ? sectionTitle(trimmed) : trimmed) }
         if isDirective(trimmed) { return .directive(trimmed) }
         return .text(trimmed)
     }
