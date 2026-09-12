@@ -12,6 +12,8 @@ enum Theme {
     static let sectionColor = Color(red: 1.0, green: 0.671, blue: 0.251)
     static let heartRed = Color(red: 0.898, green: 0.224, blue: 0.208)
 
+    static let sheetFontSize: CGFloat = 15
+
     static let monoFont = Font.system(.body, design: .monospaced)
     static let monoSmall = Font.system(.caption, design: .monospaced).weight(.bold)
 }

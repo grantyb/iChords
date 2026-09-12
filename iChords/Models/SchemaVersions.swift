@@ -346,22 +346,6 @@ enum SchemaV5: VersionedSchema {
     }
 }
 
-// MARK: - Migration helpers (V4 linesData format)
-
-private struct SongBeatV4: Codable {
-    let index: Int
-    let durationMs: Int?
-}
-
-private struct SongLineV4: Codable {
-    enum Kind: String, Codable { case text, tab }
-    let kind: Kind
-    let parsedLineIndex: Int
-    let parsedLineCount: Int
-    let chordStartIndex: Int
-    let beats: [SongBeatV4]
-}
-
 // MARK: - Migration Plan
 
 enum iChordsMigrationPlan: SchemaMigrationPlan {
@@ -374,37 +358,7 @@ enum iChordsMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
             .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
-            .custom(
-                fromVersion: SchemaV4.self,
-                toVersion: SchemaV5.self,
-                willMigrate: nil,
-                didMigrate: { context in
-                    let songs = try context.fetch(FetchDescriptor<SchemaV5.Song>())
-                    let decoder = JSONDecoder()
-                    let encoder = JSONEncoder()
-                    for song in songs {
-                        guard let data = song.linesData,
-                              let oldLines = try? decoder.decode([SongLineV4].self, from: data)
-                        else { continue }
-                        let newLines = oldLines.map { line in
-                            SongLine(
-                                kind: line.kind == .tab ? .tab : .text,
-                                parsedLineIndex: line.parsedLineIndex,
-                                parsedLineCount: line.parsedLineCount,
-                                chordStartIndex: line.chordStartIndex,
-                                beats: line.beats.map { beat in
-                                    SongBeat(
-                                        index: beat.index,
-                                        durationNs: beat.durationMs.map { $0 * 1_000_000 }
-                                    )
-                                }
-                            )
-                        }
-                        song.linesData = try? encoder.encode(newLines)
-                    }
-                    try context.save()
-                }
-            )
+            .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
         ]
     }
 }

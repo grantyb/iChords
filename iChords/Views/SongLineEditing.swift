@@ -8,20 +8,6 @@ struct EditableLine: Identifiable {
     var text: String
 }
 
-// MARK: - Tab line detection (mirrors ChordProParser.isTabLine for raw strings)
-
-private let _tabLinePattern = try! NSRegularExpression(pattern: #"^[A-Ga-g]#?\|"#)
-
-func isTabRawLine(_ text: String) -> Bool {
-    let t = text.trimmingCharacters(in: .whitespaces)
-    guard !t.isEmpty else { return false }
-    return _tabLinePattern.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
-}
-
-func isTabGroup(_ text: String) -> Bool {
-    isTabRawLine(text.components(separatedBy: "\n").first ?? text)
-}
-
 // MARK: - UITextView bridge for chord insertion
 
 @MainActor
