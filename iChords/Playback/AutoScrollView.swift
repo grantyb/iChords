@@ -34,6 +34,7 @@ struct AutoScrollView<Content: View>: View {
 
     private func syncTicker() {
         if controller.isPlaying {
+            scroller.resync()
             ticker.start()
         } else {
             ticker.stop()
@@ -41,9 +42,12 @@ struct AutoScrollView<Content: View>: View {
         }
     }
 
+    /// Advances an accumulated target rather than the reported offset: at low speeds a
+    /// frame moves less than a device pixel, which the scroll view rounds away, and
+    /// re-reading the offset each frame would never let those fractions add up.
     private func advance(_ dt: TimeInterval) {
-        guard !scroller.userIsInteracting else { return }
-        let target = metrics.offset + CGFloat(controller.pointsPerSecond * dt)
+        guard scroller.beginFrame(reportedOffset: metrics.offset) else { return }
+        let target = scroller.target + CGFloat(controller.pointsPerSecond * dt)
         if target >= metrics.maxOffset {
             scroller.scrollTo(y: metrics.maxOffset)
             controller.reachedEnd()
@@ -75,18 +79,34 @@ private struct ScrollMetrics: Equatable {
     }
 }
 
-/// Holds a weak reference to the `UIScrollView` behind the SwiftUI `ScrollView`.
+/// Holds a weak reference to the `UIScrollView` behind the SwiftUI `ScrollView` and
+/// the sub-pixel offset auto-scroll is aiming for.
 @MainActor
 final class ScrollViewHandle {
     weak var scrollView: UIScrollView?
+    /// Content offset auto-scroll is driving towards, in content coordinates.
+    private(set) var target: CGFloat = 0
+    private var needsResync = true
 
     var userIsInteracting: Bool {
         guard let scrollView else { return false }
         return scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating
     }
 
+    /// Forget the accumulated target; the next frame starts from the real offset.
+    func resync() { needsResync = true }
+
+    /// Returns false while the user has hold of the sheet. Once they let go, the
+    /// target restarts from wherever they left it.
+    func beginFrame(reportedOffset: CGFloat) -> Bool {
+        if userIsInteracting { needsResync = true; return false }
+        if needsResync { target = reportedOffset; needsResync = false }
+        return true
+    }
+
     /// `y` is in content coordinates (0 = top of content).
     func scrollTo(y: CGFloat) {
+        target = y
         guard let scrollView else { return }
         let inset = scrollView.adjustedContentInset.top
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: y - inset), animated: false)
