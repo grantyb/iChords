@@ -67,9 +67,9 @@ struct ArtworkViewer: View {
     }
 }
 
-/// Zooms a full-width image out of the thumbnail's frame. Scale, corner radius and
-/// position all derive from one animated `progress`, so they stay in step and the
-/// whole picture scales rather than being revealed by a growing frame.
+/// Zooms a full-width image out of the thumbnail's frame. Scale and position derive
+/// from one animated `progress`, so the whole picture scales rather than being
+/// revealed by a growing frame. Corners stay square throughout.
 private struct GrowFromThumbnail: ViewModifier, Animatable {
     var progress: CGFloat
     let source: CGRect
@@ -82,7 +82,6 @@ private struct GrowFromThumbnail: ViewModifier, Animatable {
 
     private var startScale: CGFloat { max(0.01, source.width / container.width) }
     private var scale: CGFloat { startScale + (1 - startScale) * progress }
-    private var cornerRadius: CGFloat { 14 / startScale * (1 - progress) }
 
     private var center: CGPoint {
         CGPoint(x: source.midX + (container.width / 2 - source.midX) * progress,
@@ -91,7 +90,7 @@ private struct GrowFromThumbnail: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         content
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .clipped()
             .scaleEffect(scale)
             .position(center)
     }
