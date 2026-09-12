@@ -40,11 +40,21 @@ struct ArtworkViewer: View {
             .onChanged { zoom.drag(to: $0.translation) }
             .onEnded { value in
                 if zoom.shouldDismiss(after: value) {
-                    dismiss()
+                    flingAway(value)
                 } else {
                     withAnimation(.spring(duration: 0.3)) { zoom.endDrag() }
                 }
             }
+    }
+
+    /// Carries the image on in the flick's direction and fades the backdrop, then
+    /// dismisses once it is out of sight so the system slide-down is never seen.
+    private func flingAway(_ value: DragGesture.Value) {
+        withAnimation(.easeOut(duration: 0.25)) { zoom.fling(along: value) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(240))
+            dismiss()
+        }
     }
 }
 
@@ -55,6 +65,7 @@ struct ZoomState {
     private(set) var offset: CGSize = .zero
     private var settledScale: CGFloat = 1
     private var settledOffset: CGSize = .zero
+    private var isFlung = false
 
     private static let maxScale: CGFloat = 4
     private static let dismissDistance: CGFloat = 120
@@ -64,6 +75,7 @@ struct ZoomState {
 
     /// Fades the backdrop as an unzoomed image is dragged away.
     var backdropOpacity: Double {
+        if isFlung { return 0 }
         guard !isZoomed else { return 1 }
         let distance = hypot(offset.width, offset.height)
         return max(0.3, 1 - Double(distance / 400))
@@ -93,6 +105,17 @@ struct ZoomState {
     mutating func endDrag() {
         settledOffset = isZoomed ? offset : .zero
         offset = settledOffset
+    }
+
+    /// Sends the image well off screen along the flick, or along the drag if the
+    /// flick was too slow to have a clear direction.
+    mutating func fling(along value: DragGesture.Value) {
+        let speed = hypot(value.velocity.width, value.velocity.height)
+        let direction = speed > Self.dismissSpeed ? value.velocity : value.translation
+        let length = max(1, hypot(direction.width, direction.height))
+        offset = CGSize(width: offset.width + direction.width / length * 1500,
+                        height: offset.height + direction.height / length * 1500)
+        isFlung = true
     }
 
     /// A flick or a long drag while unzoomed dismisses the viewer.
