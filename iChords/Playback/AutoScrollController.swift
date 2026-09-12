@@ -6,7 +6,7 @@ import Foundation
 final class AutoScrollController {
     static let minSpeed: Double = 5
     static let maxSpeed: Double = 150
-    static let speedStep: Double = 2
+    static let speedStep: Double = 1
 
     var isPlaying = false
     var pointsPerSecond: Double = 25
