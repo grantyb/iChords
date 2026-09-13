@@ -201,7 +201,9 @@ struct LibraryView: View {
             } else {
                 List {
                     ForEach(songs) { song in
-                        NavigationLink(value: song.id) {
+                        ZStack {
+                            // A hidden link keeps the row tappable without a chevron.
+                            NavigationLink(value: song.id) { EmptyView() }.opacity(0)
                             songRow(song)
                         }
                         .swipeActions(edge: .trailing) {
@@ -230,16 +232,7 @@ struct LibraryView: View {
 
     private func songRow(_ song: Song) -> some View {
         HStack(spacing: 10) {
-            if let url = song.artworkUrl, let imageUrl = URL(string: url) {
-                AsyncImage(url: imageUrl) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    Theme.surface2
-                }
-                .frame(width: 40, height: 40)
-                .cornerRadius(4)
-            }
-
+            artwork(song)
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title)
                     .fontWeight(.semibold)
@@ -250,36 +243,68 @@ struct LibraryView: View {
                     .foregroundColor(Theme.textDim)
                     .lineLimit(1)
             }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 4) {
-                HStack(spacing: 6) {
-                    if let lastPlayed = song.lastPlayedAt {
-                        Text(formatTimeAgo(lastPlayed))
-                            .font(.caption2)
-                            .foregroundColor(Theme.textDim)
-                    }
-
-                    Button {
-                        song.toggleFavourite()
-                    } label: {
-                        Image(systemName: song.isFavourite ? "heart.fill" : "heart")
-                            .font(.subheadline)
-                            .foregroundColor(song.isFavourite ? Theme.heartRed : Theme.textDim)
-                    }
-
-                    Text("\(song.sessionCount)x")
-                        .font(.caption2)
-                        .foregroundColor(Theme.textDim)
-                        .monospacedDigit()
-                }
+            Spacer(minLength: 8)
+            if let lastPlayed = song.lastPlayedAt {
+                Text(formatTimeAgo(lastPlayed))
+                    .font(.caption2)
+                    .foregroundColor(Theme.textDim)
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(Theme.surface)
         .cornerRadius(10)
+    }
+
+    /// Cover art with the favourite toggle tucked into its bottom-left corner and the
+    /// play count in its top-right.
+    private func artwork(_ song: Song) -> some View {
+        coverImage(song)
+            .frame(width: 52, height: 52)
+            .cornerRadius(6)
+            .overlay(alignment: .bottomLeading) { favouriteButton(song) }
+            .overlay(alignment: .topTrailing) { playCountBadge(song) }
+    }
+
+    @ViewBuilder
+    private func coverImage(_ song: Song) -> some View {
+        if let url = song.artworkUrl, let imageUrl = URL(string: url) {
+            AsyncImage(url: imageUrl) { image in
+                image.resizable().aspectRatio(contentMode: .fill)
+            } placeholder: {
+                Theme.surface2
+            }
+        } else {
+            Theme.surface2
+        }
+    }
+
+    private func favouriteButton(_ song: Song) -> some View {
+        Button {
+            song.toggleFavourite()
+        } label: {
+            Image(systemName: song.isFavourite ? "heart.fill" : "heart")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(song.isFavourite ? Theme.heartRed : .white)
+                .padding(3)
+                .background(Circle().fill(.black.opacity(0.55)))
+                .padding(3)
+        }
+        .buttonStyle(.borderless)
+    }
+
+    @ViewBuilder
+    private func playCountBadge(_ song: Song) -> some View {
+        if song.sessionCount > 0 {
+            Text("\(song.sessionCount)")
+                .font(.system(size: 10, weight: .bold))
+                .monospacedDigit()
+                .foregroundColor(.white)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(.black.opacity(0.55)))
+                .padding(3)
+        }
     }
 
     private func loadSongs() {
