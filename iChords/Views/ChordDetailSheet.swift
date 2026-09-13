@@ -1,15 +1,28 @@
 import SwiftUI
 
-/// Wrapper so a tapped chord symbol can drive `.sheet(item:)`.
+/// A tapped chord and every chord the song declares, so the sheet can step through them.
 struct ChordSelection: Identifiable {
     let symbol: String
-    var id: String { symbol }
+    var songChords: [String] = []
+    let id = UUID()
+
+    /// The chords to step through, always including the tapped one.
+    var chords: [String] { songChords.contains(symbol) ? songChords : [symbol] }
+    var startIndex: Int { chords.firstIndex(of: symbol) ?? 0 }
 }
 
 struct ChordDetailSheet: View {
     @Environment(AppState.self) private var appState
-    let symbol: String
+    let selection: ChordSelection
+    @State private var chordIndex: Int
     @State private var page = 0
+
+    init(selection: ChordSelection) {
+        self.selection = selection
+        _chordIndex = State(initialValue: selection.startIndex)
+    }
+
+    private var symbol: String { selection.chords[chordIndex] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -31,11 +44,23 @@ struct ChordDetailSheet: View {
         .presentationDragIndicator(.visible)
     }
 
+    /// The chord name, swipeable left and right through the song's other chords.
     private func header(_ chord: Chord) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(chord.symbol)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .foregroundColor(Theme.accent)
+            HStack(spacing: 12) {
+                stepButton("chevron.left", to: chordIndex - 1)
+                Text(chord.symbol)
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .foregroundColor(Theme.accent)
+                    .contentTransition(.identity)
+                stepButton("chevron.right", to: chordIndex + 1)
+                Spacer()
+                if selection.chords.count > 1 {
+                    Text("\(chordIndex + 1) of \(selection.chords.count)")
+                        .font(.caption)
+                        .foregroundColor(Theme.textDim)
+                }
+            }
             Text(chord.noteNames.joined(separator: "  "))
                 .font(.system(.subheadline, design: .monospaced))
                 .foregroundColor(Theme.textDim)
@@ -45,6 +70,38 @@ struct ChordDetailSheet: View {
                     .foregroundColor(Theme.sectionColor)
             }
         }
+        .contentShape(Rectangle())
+        .simultaneousGesture(chordSwipe)
+    }
+
+    @ViewBuilder
+    private func stepButton(_ icon: String, to index: Int) -> some View {
+        if selection.chords.count > 1 {
+            Button { show(index) } label: {
+                Image(systemName: icon)
+                    .font(.title3.weight(.semibold))
+                    .foregroundColor(Theme.textDim)
+                    .frame(width: 34, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// Swiping the name moves to the song's next or previous chord, wrapping around.
+    private var chordSwipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                show(chordIndex + (value.translation.width < 0 ? 1 : -1))
+            }
+    }
+
+    private func show(_ index: Int) {
+        let count = selection.chords.count
+        guard count > 1 else { return }
+        chordIndex = (index % count + count) % count
+        page = 0
     }
 
     private var instrumentPicker: some View {

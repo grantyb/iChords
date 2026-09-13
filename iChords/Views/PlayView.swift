@@ -68,7 +68,7 @@ struct PlayView: View {
             lineEditor(for: line)
         }
         .sheet(item: $selectedChord) { selection in
-            ChordDetailSheet(symbol: selection.symbol)
+            ChordDetailSheet(selection: selection)
         }
         .fullScreenCover(item: $artworkPresentation) { ArtworkViewer(presentation: $0) }
         .sheet(item: $picker) { mode in
@@ -127,7 +127,7 @@ struct PlayView: View {
         return AutoScrollView(controller: scroller, onRefresh: refresh) {
             VStack(alignment: .leading, spacing: 0) {
                 heroSection(parsed)
-                SongSheetView(lines: sheetLines) { selectedChord = ChordSelection(symbol: $0) }
+                SongSheetView(lines: sheetLines) { selectChord($0, in: parsed) }
                 Spacer().frame(height: 240)
             }
         }
@@ -255,12 +255,18 @@ struct PlayView: View {
         }
     }
 
+    /// Opens the chord sheet on `symbol`, carrying the song's chords so the sheet can
+    /// step through them.
+    private func selectChord(_ symbol: String, in parsed: ParsedSong) {
+        selectedChord = ChordSelection(symbol: symbol, songChords: ChordProParser.uniqueChords(in: parsed))
+    }
+
     @ViewBuilder
     private func chordPalette(_ chords: [String]) -> some View {
         if !chords.isEmpty {
             FlowLayout(spacing: 4) {
                 ForEach(chords, id: \.self) { chord in
-                    Button { selectedChord = ChordSelection(symbol: chord) } label: {
+                    Button { selectedChord = ChordSelection(symbol: chord, songChords: chords) } label: {
                         Text(chord)
                             .font(.system(.caption2, design: .monospaced).bold())
                             .foregroundColor(Theme.accent)
