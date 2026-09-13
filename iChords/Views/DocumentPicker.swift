@@ -6,7 +6,15 @@ struct DocumentPicker: UIViewControllerRepresentable {
     enum Mode: Identifiable {
         case export(URL)
         case open
-        var id: String { if case .export = self { return "export" } else { return "open" } }
+        case openFolder
+
+        var id: String {
+            switch self {
+            case .export: "export"
+            case .open: "open"
+            case .openFolder: "openFolder"
+            }
+        }
     }
 
     let mode: Mode
@@ -19,6 +27,7 @@ struct DocumentPicker: UIViewControllerRepresentable {
         switch mode {
         case .export(let url): picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
         case .open: picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
+        case .openFolder: picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
         }
         picker.shouldShowFileExtensions = true
         picker.delegate = context.coordinator

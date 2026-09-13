@@ -13,6 +13,8 @@ final class AppState {
     var showSearch: Bool = false
     var searchQuery: String = ""
     var searchSource: SongSource = .songsterr
+    /// Security-scoped bookmark of the folder of .chordpro files to sync with.
+    var chordsFolderBookmark: Data?
 
     /// Song view
     var activeSongId: String = ""
@@ -44,7 +46,7 @@ final class AppState {
     }
 
     func save() {
-        let data: [String: Any] = [
+        var data: [String: Any] = [
             "sortOption": sortOption.rawValue,
             "favouritesOnly": favouritesOnly,
             "showSearch": showSearch,
@@ -54,6 +56,7 @@ final class AppState {
             "activeSongScrollOffset": activeSongScrollOffset,
             "chordInstrument": chordInstrument.rawValue,
         ]
+        if let chordsFolderBookmark { data["chordsFolderBookmark"] = chordsFolderBookmark }
         UserDefaults.standard.set(data, forKey: Self.key)
     }
 
@@ -73,6 +76,7 @@ final class AppState {
         if let raw = data["chordInstrument"] as? String, let inst = ChordInstrument(rawValue: raw) {
             chordInstrument = inst
         }
+        chordsFolderBookmark = data["chordsFolderBookmark"] as? Data
     }
 }
 

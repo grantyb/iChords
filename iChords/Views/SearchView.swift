@@ -8,7 +8,7 @@ struct SearchView: View {
 
     @Environment(AppState.self) private var appState
     @Environment(SongFileSync.self) private var fileSync
-    @State private var showFilePicker = false
+    @State private var showFolderSync = false
     @State private var importError: String?
     @State private var query = ""
     @State private var results: [SearchResult] = []
@@ -28,9 +28,7 @@ struct SearchView: View {
         .navigationDestination(item: $navigateToSong) { song in
             PlayView(song: song)
         }
-        .sheet(isPresented: $showFilePicker) {
-            DocumentPicker(mode: .open) { url in importFile(url) }
-        }
+        .sheet(isPresented: $showFolderSync) { FolderSyncView() }
         .alert("Couldn't open file", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK") { importError = nil }
         } message: {
@@ -59,7 +57,7 @@ struct SearchView: View {
 
             HStack {
                 Button {
-                    showFilePicker = true
+                    showFolderSync = true
                 } label: {
                     Image(systemName: "icloud.and.arrow.down")
                         .font(.body.weight(.semibold))
@@ -292,16 +290,6 @@ struct SearchView: View {
         // Trim to 10 most recent
         let overflow = recentSearches.dropFirst(10)
         for old in overflow { modelContext.delete(old) }
-    }
-
-    private func importFile(_ url: URL) {
-        Task {
-            do {
-                navigateToSong = try await FileSongImporter(context: modelContext, fileSync: fileSync).importSong(from: url)
-            } catch {
-                importError = error.localizedDescription
-            }
-        }
     }
 
     private func selectSong(_ result: SearchResult) {

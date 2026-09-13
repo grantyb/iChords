@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		03853FBD2E8B34D85DC79187 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 580A9F946CDAD0E6D407B8E7 /* Theme.swift */; };
+		06F14A8F2FFFFC804D7E2E93 /* FolderSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE68B73598F890722A895BCB /* FolderSync.swift */; };
 		2433DA7901C4CBF58CD50BB7 /* ArtworkViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA2CCEE6C594DD5EF3D5BD /* ArtworkViewer.swift */; };
 		2D077CD304D6690DF682382B /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AD3ECD9877DAEC078B026 /* Song.swift */; };
 		2E1ED920E80489995F31359D /* AutoScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8631EEE208615165FDDEB5E3 /* AutoScrollView.swift */; };
@@ -23,6 +24,7 @@
 		5908188A3D9917F72E0C541F /* SongResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB22E1E8F2E996BB980678B /* SongResult.swift */; };
 		621555EE00A2D75DB8EB41B8 /* RawChordPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D606F3CA1AF2E6FCF088DF6 /* RawChordPro.swift */; };
 		6CA164A622FAC5E3E323AA00 /* Chord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469F208CBC0FD52E4D6DA6AB /* Chord.swift */; };
+		74F0CC65BFE77CCA2E62EDDB /* FolderSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 169F6D6080D68B5485AB5564 /* FolderSyncView.swift */; };
 		8EA2AF7D55AC0B1DFF03E6E3 /* ChordQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1CAF054302C4B09FE20A7A /* ChordQuality.swift */; };
 		9A6A85F4C03CDF62E641A5D3 /* SongSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26503844E267607343925BB2 /* SongSheetView.swift */; };
 		ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7D97C2CE62F9B980580B1E /* AppState.swift */; };
@@ -47,6 +49,7 @@
 
 /* Begin PBXFileReference section */
 		02DBE96B438811D4AB4124E4 /* SongFileSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongFileSync.swift; sourceTree = "<group>"; };
+		169F6D6080D68B5485AB5564 /* FolderSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderSyncView.swift; sourceTree = "<group>"; };
 		22AC75E68A372328D03D4DA0 /* RecentSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentSearch.swift; sourceTree = "<group>"; };
 		231140B5A7C9DC0858FEEDEC /* GuitarVoicing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuitarVoicing.swift; sourceTree = "<group>"; };
 		26503844E267607343925BB2 /* SongSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongSheetView.swift; sourceTree = "<group>"; };
@@ -76,6 +79,7 @@
 		CCB3CE057A5C54342F861099 /* ChordDiagramViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDiagramViews.swift; sourceTree = "<group>"; };
 		D3F8D78D9FFF7EC909B21448 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D5D10AAA0A55A316AE1CECC9 /* UltimateGuitarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltimateGuitarService.swift; sourceTree = "<group>"; };
+		DE68B73598F890722A895BCB /* FolderSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderSync.swift; sourceTree = "<group>"; };
 		DECBBA7470008D4082B14FB2 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		ED1CAF054302C4B09FE20A7A /* ChordQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordQuality.swift; sourceTree = "<group>"; };
 		EDB22E1E8F2E996BB980678B /* SongResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongResult.swift; sourceTree = "<group>"; };
@@ -107,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				4C2CB397D1DD83CE1D23349A /* FileSongImporter.swift */,
+				DE68B73598F890722A895BCB /* FolderSync.swift */,
 				3BF22A51981DBC6D08E06379 /* LinkedFile.swift */,
 				02DBE96B438811D4AB4124E4 /* SongFileSync.swift */,
 			);
@@ -191,6 +196,7 @@
 				CCB3CE057A5C54342F861099 /* ChordDiagramViews.swift */,
 				537F44CC54E7047AB0D44869 /* DocumentPicker.swift */,
 				2CD38463E5F1A539BDA978B7 /* EditModeController.swift */,
+				169F6D6080D68B5485AB5564 /* FolderSyncView.swift */,
 				DECBBA7470008D4082B14FB2 /* LibraryView.swift */,
 				B5D423FBCE9DB2E5CB57958F /* PlayView.swift */,
 				603F7BB193A0C686D3926A97 /* PlayViewSupport.swift */,
@@ -287,6 +293,8 @@
 				4668DB36C2D0896B6F195C1F /* DocumentPicker.swift in Sources */,
 				FFA160A87B0BED2D33BAEA59 /* EditModeController.swift in Sources */,
 				F56208D59983F373F9848701 /* FileSongImporter.swift in Sources */,
+				06F14A8F2FFFFC804D7E2E93 /* FolderSync.swift in Sources */,
+				74F0CC65BFE77CCA2E62EDDB /* FolderSyncView.swift in Sources */,
 				F1D4446291B049A3E3C3024B /* GuitarVoicing.swift in Sources */,
 				E8B31532875A18A632FFDFE2 /* ITunesService.swift in Sources */,
 				4CC5F9900F137F7B45FF5275 /* LibraryView.swift in Sources */,
