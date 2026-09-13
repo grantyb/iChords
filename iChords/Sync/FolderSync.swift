@@ -25,10 +25,20 @@ final class FolderSync {
         var needsSync: Bool { status != .upToDate }
     }
 
+    struct Progress {
+        let done: Int
+        let total: Int
+        let current: String
+    }
+
     private(set) var folderURL: URL?
     private(set) var entries: [Entry] = []
     private(set) var isWorking = false
+    private(set) var progress: Progress?
     private(set) var lastError: String?
+
+    /// How long to wait for iCloud to deliver each file during a batch sync.
+    private static let downloadTimeout: Duration = .seconds(60)
 
     private let context: ModelContext
     private let fileSync: SongFileSync
@@ -105,24 +115,43 @@ final class FolderSync {
 
     // MARK: - Syncing
 
+    /// Starts every download first so iCloud fetches them in parallel, then imports or
+    /// refreshes each file in turn. Failures are collected and reported once at the end.
     func sync(_ entries: [Entry]) async {
         await working {
-            for entry in entries { await self.sync(entry) }
+            for entry in entries { LinkedFile(url: entry.url).requestDownload() }
+            var failures: [String] = []
+            for (index, entry) in entries.enumerated() {
+                self.progress = Progress(done: index, total: entries.count, current: entry.name)
+                if let failure = await self.sync(entry) { failures.append(failure) }
+            }
+            self.progress = nil
+            self.lastError = Self.summary(of: failures)
         }
         await scan()
     }
 
     /// Imports a new file as a linked song, or refreshes the song a file is linked to.
-    private func sync(_ entry: Entry) async {
+    /// Returns the file's name if it couldn't be synced.
+    private func sync(_ entry: Entry) async -> String? {
         do {
+            try await LinkedFile(url: entry.url).fetchLatest(timeout: Self.downloadTimeout)
             if let song = entry.song {
                 _ = await fileSync.refresh(song)
             } else {
                 _ = try await FileSongImporter(context: context, fileSync: fileSync).importSong(from: entry.url)
             }
+            return nil
         } catch {
-            lastError = "\(entry.name): \(error.localizedDescription)"
+            return entry.name
         }
+    }
+
+    private static func summary(of failures: [String]) -> String? {
+        guard !failures.isEmpty else { return nil }
+        let names = failures.prefix(5).joined(separator: "\n")
+        let more = failures.count > 5 ? "\n…and \(failures.count - 5) more" : ""
+        return "\(failures.count) file\(failures.count == 1 ? "" : "s") couldn't be downloaded from iCloud in time:\n\(names)\(more)\n\nCheck the phone is online and sync again."
     }
 
     /// Runs `body` with security-scoped access to the folder and the busy flag set.

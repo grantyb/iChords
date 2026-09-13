@@ -99,12 +99,17 @@ struct FolderSyncView: View {
             }
         } header: {
             HStack {
-                Text("Files")
+                Text(filesHeader(sync))
                 Spacer()
                 if sync.isWorking { ProgressView().tint(Theme.accent).scaleEffect(0.8) }
             }
         }
         .listRowBackground(Theme.surface)
+    }
+
+    private func filesHeader(_ sync: FolderSync) -> String {
+        guard let progress = sync.progress else { return "Files" }
+        return "Syncing \(progress.done + 1) of \(progress.total): \(progress.current)"
     }
 
     private func fileRow(_ entry: FolderSync.Entry, action: @escaping () -> Void) -> some View {

@@ -17,6 +17,11 @@ struct LinkedFile {
         try accessing { try url.bookmarkData() }
     }
 
+    /// Asks iCloud to start downloading the file without waiting; lets a batch download in parallel.
+    func requestDownload() {
+        try? accessing { try FileManager.default.startDownloadingUbiquitousItem(at: url) }
+    }
+
     /// Asks iCloud for the newest version of the file and waits until it is on this device.
     /// Returns immediately for files that aren't in iCloud.
     func fetchLatest(timeout: Duration = .seconds(8)) async throws {
