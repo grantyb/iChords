@@ -9,7 +9,7 @@ final class AutoScrollController {
     static let speedStep: Double = 1
 
     var isPlaying = false
-    var pointsPerSecond: Double = 25
+    var pointsPerSecond: Double = 10
     /// Latest known content offset, reported by the scroll view when it settles.
     var offset: CGFloat = 0
     /// Offset to restore once the sheet has laid out; cleared after use.
