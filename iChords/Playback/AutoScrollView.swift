@@ -162,11 +162,15 @@ private struct ScrollViewResolver: UIViewRepresentable {
             onResolve(scrollView)
         }
 
-        /// Walks up the ancestors and, at each level, searches down for the closest scroll view.
+        /// Searches only the nearest few ancestors. Pushed screens stay in the navigation
+        /// hierarchy, so climbing all the way up could latch onto another song's scroll
+        /// view before this one's sibling scroll view exists; unresolved, we retry on the
+        /// next layout instead.
         private func nearestScrollView() -> UIScrollView? {
             var view = superview
-            while let current = view {
-                if let found = current.firstScrollViewDescendant(excluding: self) { return found }
+            for _ in 0..<3 {
+                guard let current = view else { return nil }
+                if let found = current.firstScrollViewDescendant(excluding: self, depth: 4) { return found }
                 view = current.superview
             }
             return nil
@@ -175,11 +179,11 @@ private struct ScrollViewResolver: UIViewRepresentable {
 }
 
 private extension UIView {
-    func firstScrollViewDescendant(excluding excluded: UIView) -> UIScrollView? {
-        if self === excluded { return nil }
+    func firstScrollViewDescendant(excluding excluded: UIView, depth: Int) -> UIScrollView? {
+        if self === excluded || depth < 0 { return nil }
         if let scrollView = self as? UIScrollView { return scrollView }
         for sub in subviews {
-            if let found = sub.firstScrollViewDescendant(excluding: excluded) { return found }
+            if let found = sub.firstScrollViewDescendant(excluding: excluded, depth: depth - 1) { return found }
         }
         return nil
     }
