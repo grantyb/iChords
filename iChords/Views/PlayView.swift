@@ -293,21 +293,34 @@ struct PlayView: View {
 
     private var isLinked: Bool { song.linkedFileBookmark != nil }
 
-    /// Starts the fetch and lets the spinner retract after about a second; the iCloud
-    /// poll can take up to eight seconds and reports through the toast when it finishes.
+    /// Lets the spinner retract after about a second while the fetch carries on behind it.
     private func pullToRefresh() async {
-        Task { showSyncResult(await fileSync.refresh(song, patience: .seconds(8))) }
+        Task { await refreshInBackground() }
         try? await Task.sleep(for: .seconds(1))
+    }
+
+    /// A quick check first. If the file hasn't changed, say so and keep polling iCloud
+    /// for a while longer, reporting only if it does turn up; giving up is silent.
+    private func refreshInBackground() async {
+        let quick = await fileSync.refresh(song)
+        guard quick == .unchanged else { showSyncResult(quick); return }
+        showToast("The file hasn't changed. I'll keep trying in the background and let you know if it updates.")
+        let later = await fileSync.refresh(song, patience: .seconds(30))
+        if later == .updated { showSyncResult(later) }
     }
 
     /// Failures get an alert; cancellations are silent; anything else is a passing toast.
     private func showSyncResult(_ result: SongFileSync.RefreshResult) {
         if result == .cancelled { return }
         if case .failed = result { syncError = result.message; return }
-        toast = result.message
+        showToast(result.message)
+    }
+
+    private func showToast(_ message: String) {
+        toast = message
         Task {
-            try? await Task.sleep(for: .seconds(3))
-            if toast == result.message { toast = nil }
+            try? await Task.sleep(for: .seconds(4))
+            if toast == message { toast = nil }
         }
     }
 
