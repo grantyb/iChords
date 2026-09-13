@@ -4,6 +4,8 @@ import SwiftData
 enum SortOption: String, CaseIterable {
     case lastPlayedDesc = "Last played (newest)"
     case lastPlayedAsc = "Last played (oldest)"
+    case mostPlayed = "Most played"
+    case leastPlayed = "Least played"
     case artist = "Artist"
     case songName = "Song name"
 }
@@ -330,6 +332,10 @@ struct LibraryView: View {
             descriptor.sortBy = [SortDescriptor(\Song.lastPlayedAt, order: .reverse)]
         case .lastPlayedAsc:
             descriptor.sortBy = [SortDescriptor(\Song.lastPlayedAt, order: .forward)]
+        case .mostPlayed:
+            descriptor.sortBy = [SortDescriptor(\Song.sessionCount, order: .reverse), SortDescriptor(\Song.title, order: .forward)]
+        case .leastPlayed:
+            descriptor.sortBy = [SortDescriptor(\Song.sessionCount, order: .forward), SortDescriptor(\Song.title, order: .forward)]
         case .artist:
             descriptor.sortBy = [SortDescriptor(\Song.artist, order: .forward), SortDescriptor(\Song.title, order: .forward)]
         case .songName:
