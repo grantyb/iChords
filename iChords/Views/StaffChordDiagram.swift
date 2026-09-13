@@ -12,6 +12,14 @@ struct StaffChordDiagram: View {
         self.keys = keys ?? chord.pianoKeys
     }
 
+    /// The voicing dropped an octave when it would otherwise sit above the staff, so
+    /// the lowest note always falls between G below middle C and the F sharp above it.
+    /// That is the range chord dictionaries use, and it keeps the chord on the staff.
+    private var staffKeys: [Int] {
+        guard let lowest = keys.min(), lowest > 6 else { return keys }
+        return keys.map { $0 - 12 }
+    }
+
     var body: some View {
         Canvas { context, size in
             let staff = Staff(size: size)
@@ -37,8 +45,9 @@ struct StaffChordDiagram: View {
         let noteX: CGFloat
 
         init(size: CGSize) {
-            spacing = size.height / 9
-            bottomLineY = size.height / 2 + spacing * 2
+            // Sits high in the canvas: chords hang below the staff more often than above.
+            spacing = size.height / 10
+            bottomLineY = size.height * 0.58
             left = 0
             width = size.width
             noteX = size.width * 0.45
@@ -71,7 +80,7 @@ struct StaffChordDiagram: View {
     // MARK: - Notes
 
     private func drawNotes(_ context: GraphicsContext, _ s: Staff) {
-        let notes = StaffNote.notes(for: keys, flats: chord.prefersFlats)
+        let notes = StaffNote.notes(for: staffKeys, flats: chord.prefersFlats)
         for (index, note) in notes.enumerated() {
             let offset = isSecond(notes, at: index) ? s.spacing * 1.35 : 0
             let center = CGPoint(x: s.noteX + offset, y: s.y(note.position))
@@ -92,8 +101,8 @@ struct StaffChordDiagram: View {
         var layer = context
         layer.translateBy(x: center.x, y: center.y)
         layer.rotate(by: .degrees(-18))
-        let rect = CGRect(x: -spacing * 0.66, y: -spacing * 0.42, width: spacing * 1.32, height: spacing * 0.84)
-        layer.stroke(Path(ellipseIn: rect), with: .color(Theme.text), lineWidth: spacing * 0.22)
+        let rect = CGRect(x: -spacing * 0.72, y: -spacing * 0.45, width: spacing * 1.44, height: spacing * 0.9)
+        layer.stroke(Path(ellipseIn: rect), with: .color(Theme.text), lineWidth: spacing * 0.3)
     }
 
     private func drawAccidental(_ context: GraphicsContext, _ symbol: String, at center: CGPoint, spacing: CGFloat, shifted: Bool) {
