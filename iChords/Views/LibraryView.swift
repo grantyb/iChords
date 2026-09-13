@@ -13,6 +13,7 @@ struct LibraryView: View {
     @Environment(AppState.self) private var appState
     @Environment(SongFileSync.self) private var fileSync
     @State private var songs: [Song] = []
+    @State private var showSortMenu = false
     @State private var hasFavourites = false
 
     var body: some View {
@@ -36,6 +37,58 @@ struct LibraryView: View {
                 SearchView()
             }
         }
+    }
+
+    /// A plain drop-down: an anchored popover rather than a system Menu, whose iOS 26
+    /// morphing dismissal hid and clipped the label. The label is sized to the widest
+    /// option so it never resizes.
+    private var sortMenu: some View {
+        Button { showSortMenu = true } label: { sortLabel }
+            .popover(isPresented: $showSortMenu, arrowEdge: .top) { sortOptions }
+    }
+
+    private var sortOptions: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(SortOption.allCases, id: \.self) { option in
+                Button {
+                    appState.sortOption = option
+                    appState.save()
+                    showSortMenu = false
+                } label: {
+                    HStack {
+                        Text(option.rawValue).foregroundColor(Theme.text).lineLimit(1).fixedSize()
+                        Spacer(minLength: 24)
+                        Image(systemName: "checkmark")
+                            .foregroundColor(Theme.accent)
+                            .opacity(appState.sortOption == option ? 1 : 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+                if option != SortOption.allCases.last { Divider().overlay(Theme.surface2) }
+            }
+        }
+        .fixedSize()
+        .presentationCompactAdaptation(.popover)
+        .presentationBackground(Theme.surface)
+    }
+
+    private var sortLabel: some View {
+        HStack(spacing: 4) {
+            ZStack(alignment: .leading) {
+                ForEach(SortOption.allCases, id: \.self) { Text($0.rawValue).hidden() }
+                Text(appState.sortOption.rawValue).foregroundColor(Theme.text)
+            }
+            .font(.subheadline)
+            Image(systemName: "chevron.down")
+                .font(.caption)
+                .foregroundColor(Theme.textDim)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Theme.surface)
+        .cornerRadius(6)
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.surface2, lineWidth: 1))
     }
 
     private var addButton: some View {
@@ -77,38 +130,7 @@ struct LibraryView: View {
 
     private var controls: some View {
         HStack(spacing: 8) {
-            Menu {
-                ForEach(SortOption.allCases, id: \.self) { option in
-                    Button {
-                        appState.sortOption = option
-                        appState.save()
-                    } label: {
-                        HStack {
-                            Text(option.rawValue)
-                            if appState.sortOption == option {
-                                Image(systemName: "checkmark")
-                            }
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(appState.sortOption.rawValue)
-                        .font(.subheadline)
-                        .foregroundColor(Theme.text)
-                    Image(systemName: "chevron.down")
-                        .font(.caption)
-                        .foregroundColor(Theme.textDim)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Theme.surface)
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(Theme.surface2, lineWidth: 1)
-                )
-            }
+            sortMenu
 
             Spacer()
 
