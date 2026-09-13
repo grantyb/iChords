@@ -236,24 +236,18 @@ struct PlayView: View {
 
     @ViewBuilder
     private func artwork(size: CGFloat, cornerRadius: CGFloat) -> some View {
-        if let url = song.artworkUrl, let imageUrl = URL(string: url) {
-            AsyncImage(url: imageUrl) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Theme.surface2
-            }
-            .frame(width: size, height: size)
-            .cornerRadius(cornerRadius)
-            .shadow(radius: 10)
+        if let url = song.artworkUrl.flatMap(URL.init) {
+            ArtworkImage(url: url)
+                .frame(width: size, height: size)
+                .cornerRadius(cornerRadius)
+                .shadow(radius: 10)
         }
     }
 
     @ViewBuilder
     private var blurredArtwork: some View {
-        if let url = song.artworkUrl, let imageUrl = URL(string: url) {
-            AsyncImage(url: imageUrl) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: { Color.clear }
+        if let url = song.artworkUrl.flatMap(URL.init) {
+            ArtworkImage(url: url) { Color.clear }
                 .blur(radius: 30)
                 .brightness(-0.4)
                 .scaleEffect(1.2)

@@ -14,6 +14,7 @@ struct FileSongImporter {
         let meta = Metadata(chords: chords, fileName: file.displayName)
         let song = makeSong(meta, chords: chords)
         song.artworkUrl = await ITunesService.fetchArtworkUrl(artist: meta.artist, title: meta.title)
+        ImageCache.shared.prefetch(song.artworkUrl.flatMap(URL.init))
         context.insert(song)
         context.insert(ChordVersion(songId: song.id, text: chords))
         try fileSync.link(song, to: url)

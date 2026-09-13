@@ -40,9 +40,7 @@ struct ArtworkViewer: View {
     }
 
     private var image: some View {
-        AsyncImage(url: presentation.url) { image in
-            image.resizable().aspectRatio(contentMode: .fill)
-        } placeholder: {
+        ArtworkImage(url: presentation.url) {
             ProgressView().tint(.white)
         }
     }

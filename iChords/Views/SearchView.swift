@@ -312,6 +312,7 @@ struct SearchView: View {
 
             let chords = await chordsTask
             let artworkUrl = await artworkTask
+            ImageCache.shared.prefetch(artworkUrl.flatMap(URL.init))
 
             let artistSlug = Song.slugify(result.artist)
             let baseTitleSlug = Song.slugify(result.title)

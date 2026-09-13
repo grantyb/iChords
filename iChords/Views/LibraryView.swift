@@ -279,17 +279,8 @@ struct LibraryView: View {
             .overlay(alignment: .bottomLeading) { playCountBadge(song) }
     }
 
-    @ViewBuilder
     private func coverImage(_ song: Song) -> some View {
-        if let url = song.artworkUrl, let imageUrl = URL(string: url) {
-            AsyncImage(url: imageUrl) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Theme.surface2
-            }
-        } else {
-            Theme.surface2
-        }
+        ArtworkImage(url: song.artworkUrl.flatMap(URL.init))
     }
 
     /// Tap to favourite: the count sits in a heart when it is one, a dark disc otherwise.
