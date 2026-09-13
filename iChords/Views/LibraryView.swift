@@ -243,12 +243,9 @@ struct LibraryView: View {
                     .foregroundColor(Theme.textDim)
                     .lineLimit(1)
             }
+            .layoutPriority(1)
             Spacer(minLength: 8)
-            if let lastPlayed = song.lastPlayedAt {
-                Text(formatTimeAgo(lastPlayed))
-                    .font(.caption2)
-                    .foregroundColor(Theme.textDim)
-            }
+            lastPlayedLabel(song)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -256,14 +253,30 @@ struct LibraryView: View {
         .cornerRadius(10)
     }
 
-    /// Cover art with the favourite toggle tucked into its bottom-left corner and the
-    /// play count in its top-right.
+    /// Wraps rather than pushing the title: the title has the higher layout priority, so
+    /// "48m ago" becomes two lines before the title gives up any width. The minimum width
+    /// is one word wide, so it wraps between words rather than mid-word.
+    @ViewBuilder
+    private func lastPlayedLabel(_ song: Song) -> some View {
+        if let lastPlayed = song.lastPlayedAt {
+            Text(formatTimeAgo(lastPlayed))
+                .font(.caption2)
+                .foregroundColor(Theme.textDim)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 30, alignment: .trailing)
+                .layoutPriority(-1)
+        }
+    }
+
+    /// Cover art with one badge in its bottom-left corner carrying both the play count
+    /// and whether the song is a favourite.
     private func artwork(_ song: Song) -> some View {
         coverImage(song)
             .frame(width: 52, height: 52)
             .cornerRadius(6)
-            .overlay(alignment: .bottomLeading) { favouriteButton(song) }
-            .overlay(alignment: .topTrailing) { playCountBadge(song) }
+            .overlay(alignment: .bottomLeading) { playCountBadge(song) }
     }
 
     @ViewBuilder
@@ -279,31 +292,34 @@ struct LibraryView: View {
         }
     }
 
-    private func favouriteButton(_ song: Song) -> some View {
+    /// Tap to favourite: the count sits in a heart when it is one, a dark disc otherwise.
+    private func playCountBadge(_ song: Song) -> some View {
         Button {
             song.toggleFavourite()
         } label: {
-            Image(systemName: song.isFavourite ? "heart.fill" : "heart")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(song.isFavourite ? Theme.heartRed : .white)
-                .padding(3)
-                .background(Circle().fill(.black.opacity(0.55)))
-                .padding(3)
+            ZStack {
+                badgeShape(song)
+                Text("\(song.sessionCount)")
+                    .font(.system(size: 10, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundColor(.white)
+                    .offset(y: song.isFavourite ? -1 : 0)
+            }
+            .frame(width: 22, height: 22)
+            .padding(2)
         }
         .buttonStyle(.borderless)
     }
 
     @ViewBuilder
-    private func playCountBadge(_ song: Song) -> some View {
-        if song.sessionCount > 0 {
-            Text("\(song.sessionCount)")
-                .font(.system(size: 10, weight: .bold))
-                .monospacedDigit()
-                .foregroundColor(.white)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 1)
-                .background(Capsule().fill(.black.opacity(0.55)))
-                .padding(3)
+    private func badgeShape(_ song: Song) -> some View {
+        if song.isFavourite {
+            Image(systemName: "heart.fill")
+                .font(.system(size: 22))
+                .foregroundColor(Theme.heartRed)
+                .shadow(color: .black.opacity(0.5), radius: 1)
+        } else {
+            Circle().fill(.black.opacity(0.55))
         }
     }
 
