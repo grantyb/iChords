@@ -24,12 +24,19 @@ struct LinkedFile {
 
     /// Asks iCloud for the newest version of the file and waits until it is on this device.
     /// Returns immediately for files that aren't in iCloud.
+    /// Cancellation is honoured between checks, except that a download which has just
+    /// landed is still reported as available rather than thrown away.
     func fetchLatest(timeout: Duration = .seconds(8)) async throws {
         try accessing { try FileManager.default.startDownloadingUbiquitousItem(at: url) }
         let deadline = ContinuousClock.now + timeout
         while try !isCurrent() {
             guard ContinuousClock.now < deadline else { throw SyncError.downloadTimedOut }
-            try await Task.sleep(for: .milliseconds(400))
+            do {
+                try await Task.sleep(for: .milliseconds(400))
+            } catch {
+                if try isCurrent() { return }
+                throw error
+            }
         }
     }
 
