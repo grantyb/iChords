@@ -255,20 +255,16 @@ struct LibraryView: View {
         .cornerRadius(10)
     }
 
-    /// Wraps rather than pushing the title: the title has the higher layout priority, so
-    /// "48m ago" becomes two lines before the title gives up any width. The minimum width
-    /// is one word wide, so it wraps between words rather than mid-word.
+    /// Always two lines, so the column is only ever as wide as its widest word and the
+    /// title keeps the rest of the row.
     @ViewBuilder
     private func lastPlayedLabel(_ song: Song) -> some View {
         if let lastPlayed = song.lastPlayedAt {
-            Text(formatTimeAgo(lastPlayed))
+            Text(formatTimeAgo(lastPlayed).replacingOccurrences(of: " ", with: "\n"))
                 .font(.caption2)
                 .foregroundColor(Theme.textDim)
                 .multilineTextAlignment(.trailing)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: 30, alignment: .trailing)
-                .layoutPriority(-1)
+                .fixedSize()
         }
     }
 
