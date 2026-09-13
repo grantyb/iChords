@@ -119,9 +119,18 @@ enum UltimateGuitarService {
         let tab_view: TabView
         struct TabView: Decodable {
             let wiki_tab: WikiTab
+            /// Sometimes an empty array rather than an object, so decode leniently.
             let meta: Meta?
             struct WikiTab: Decodable { let content: String }
             struct Meta: Decodable { let capo: Int? }
+
+            private enum CodingKeys: String, CodingKey { case wiki_tab, meta }
+
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                wiki_tab = try container.decode(WikiTab.self, forKey: .wiki_tab)
+                meta = try? container.decode(Meta.self, forKey: .meta)
+            }
         }
     }
 
