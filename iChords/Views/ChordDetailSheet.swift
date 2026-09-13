@@ -3,7 +3,6 @@ import SwiftUI
 /// Wrapper so a tapped chord symbol can drive `.sheet(item:)`.
 struct ChordSelection: Identifiable {
     let symbol: String
-    @State private var page = 0
     var id: String { symbol }
 }
 
@@ -64,7 +63,8 @@ struct ChordDetailSheet: View {
             caption(pages)
         }
         .onChange(of: appState.chordInstrument) { old, new in
-            if old == .piano || new == .piano || page >= pages.count { page = 0 }
+            // Guitar and fretboard share pages, as do piano and notation.
+            if old.showsFretPositions != new.showsFretPositions || page >= pages.count { page = 0 }
         }
     }
 
@@ -94,19 +94,20 @@ struct ChordDetailSheet: View {
         case .guitar: return guitarPages(chord)
         case .fretboard: return fretboardPages(chord)
         case .piano: return pianoPages(chord)
+        case .notation: return notationPages(chord)
         }
     }
 
     private func guitarPages(_ chord: Chord) -> [DiagramPage] {
-        voicingPages(chord) { AnyView(GuitarChordDiagram(voicing: $0)) }
+        positionPages(chord) { AnyView(GuitarChordDiagram(voicing: $0)) }
     }
 
     private func fretboardPages(_ chord: Chord) -> [DiagramPage] {
-        voicingPages(chord) { AnyView(FretboardDiagram(voicing: $0)) }
+        positionPages(chord) { AnyView(FretboardDiagram(voicing: $0)) }
     }
 
     /// One page per guitar position; the guitar and fretboard views share page numbers.
-    private func voicingPages(_ chord: Chord, render: (GuitarVoicing) -> AnyView) -> [DiagramPage] {
+    private func positionPages(_ chord: Chord, render: (GuitarVoicing) -> AnyView) -> [DiagramPage] {
         let voicings = GuitarVoicings.voicings(for: chord)
         guard !voicings.isEmpty else {
             return [DiagramPage(id: 0, caption: "No guitar shape known for this chord.", content: AnyView(EmptyView()))]
@@ -121,10 +122,23 @@ struct ChordDetailSheet: View {
     }
 
     private func pianoPages(_ chord: Chord) -> [DiagramPage] {
+        voicingPages(chord) { AnyView(PianoChordDiagram(chord: chord, keys: $0)) }
+    }
+
+    private func notationPages(_ chord: Chord) -> [DiagramPage] {
+        voicingPages(chord) { AnyView(StaffChordDiagram(chord: chord, keys: $0)) }
+    }
+
+    /// One page per inversion; the piano and notation views share page numbers.
+    private func voicingPages(_ chord: Chord, render: ([Int]) -> AnyView) -> [DiagramPage] {
         chord.pianoVoicings.enumerated().map { i, keys in
-            let caption = chord.bassPitchClass != nil ? "Bass note lowest" : (i == 0 ? "Root position" : "\(Self.ordinal(i)) inversion")
-            return DiagramPage(id: i, caption: caption, content: AnyView(PianoChordDiagram(chord: chord, keys: keys)))
+            DiagramPage(id: i, caption: inversionCaption(chord, i), content: render(keys))
         }
+    }
+
+    private func inversionCaption(_ chord: Chord, _ index: Int) -> String {
+        if chord.bassPitchClass != nil { return "Bass note lowest" }
+        return index == 0 ? "Root position" : "\(Self.ordinal(index)) inversion"
     }
 
     private static func ordinal(_ n: Int) -> String {

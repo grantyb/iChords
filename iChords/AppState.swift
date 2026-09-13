@@ -84,5 +84,9 @@ enum ChordInstrument: String, CaseIterable, Identifiable {
     case guitar = "Guitar"
     case fretboard = "Fretboard"
     case piano = "Piano"
+    case notation = "Notation"
     var id: String { rawValue }
+
+    /// True for the views that page through guitar positions rather than inversions.
+    var showsFretPositions: Bool { self == .guitar || self == .fretboard }
 }
