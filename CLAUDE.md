@@ -11,7 +11,7 @@ This project uses **XcodeGen** to generate the `.xcodeproj` from `project.yml`.
 xcodegen generate   # Regenerate Xcode project after editing project.yml
 ```
 
-Build and run via Xcode (iOS Simulator or device). The project targets **iOS 17.0+**, requires **Xcode 16+**, and uses **Swift 6.0** with strict concurrency enabled (`SWIFT_STRICT_CONCURRENCY: targeted`).
+Build and run via Xcode (iOS Simulator or device). The project targets **iOS 26.0+**, requires **Xcode 26+**, and uses **Swift 6.0** with strict concurrency enabled (`SWIFT_STRICT_CONCURRENCY: targeted`).
 
 To run the project, use applescript to tell XCode to use the Run command from the Project menu
 
@@ -27,7 +27,7 @@ To run the project, use applescript to tell XCode to use the Run command from th
 
 ### Key Layers
 
-- **`AppState`** (`@Observable`, UserDefaults-backed) — singleton for cross-view state: active song, sort preference, scroll offset
+- **`AppState`** (`@Observable`, UserDefaults-backed) — singleton for cross-view state: active song, sort preference, scroll offset. Persists itself as one Codable value; properties write back on change, so views never call `save()`
 - **`AutoScrollController` / `AutoScrollView`** — play/pause state, points-per-second speed, and a display-link-driven `ScrollView` that pauses while the user drags and resumes where they let go
 - **`RawChordPro`** — classifies raw source lines (blank, tab group, directive, section, text) and styles inline `[chord]` markers; the sheet shows source as written, only tab lines get a custom renderer (`TabLineView`)
 - **`Chord` / `ChordQuality` / `GuitarVoicings`** (`iChords/Chords/`) — chord symbol parsing, interval table, and guitar shapes behind the tap-a-chord detail sheet (`ChordDetailSheet`, `ChordDiagramViews`)
@@ -35,6 +35,18 @@ To run the project, use applescript to tell XCode to use the Run command from th
 - **`ChordProParser`** — regex-based parser used for title/artist and the unique-chord palette in the hero header
 - **`SongsterrService`** — async API client; fetches song list then resolves ChordPro URL via revision ID
 - **SwiftData models**: `Song` (core entity with soft-delete, play tracking, per-song `scrollSpeed`), `ChordVersion` (edit history), `RecentSearch` (search cache)
+
+### Interface conventions
+
+The UI is built on iOS 26 Liquid Glass and adapts to light and dark. Reach for the
+system first: `.navigationTitle`/`.navigationSubtitle` and toolbar content rather
+than hand-drawn headers, `.searchable` rather than a text field and a Search button,
+`ContentUnavailableView` for empty states, `.safeAreaBar` and `.glassEffect` rather
+than painted strips, swipe actions rather than buttons inside rows. `Theme` holds
+only the three colours that are the app's own — accent, section heading, favourite —
+and everything else comes from semantic system colours, so glass can tint itself
+against what is behind it. Don't set `.preferredColorScheme` or paint opaque
+toolbar backgrounds.
 
 ### Deliberately removed
 
