@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The chord sheet in edit mode: one row per line, reorderable, with a tap to open
-/// the line editor.
+/// The chord sheet in edit mode: one row per line, with a tap to open the line editor,
+/// a swipe to delete or duplicate it, and reordering behind the toolbar's Reorder
+/// toggle — a List in edit mode suppresses swipe actions, so it can't offer both.
 struct SongEditor<Header: View>: View {
     @Bindable var controller: EditModeController
     let onChange: () -> Void
@@ -23,7 +24,7 @@ struct SongEditor<Header: View>: View {
             }
         }
         .listStyle(.plain)
-        .environment(\.editMode, .constant(.active))
+        .environment(\.editMode, .constant(controller.isReordering ? .active : .inactive))
     }
 
     private func row(_ line: EditableLine) -> some View {

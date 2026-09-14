@@ -98,6 +98,12 @@ struct PlayView: View {
             Button("Linked file", systemImage: isLinked ? "icloud.fill" : "icloud") {
                 fileLink.showDialog = true
             }
+            if isEditing {
+                Toggle(isOn: Bindable(editMode).isReordering) {
+                    Label("Reorder lines", systemImage: "arrow.up.arrow.down")
+                }
+                .toggleStyle(.button)
+            }
             Toggle(isOn: Binding(get: { isEditing }, set: { _ in toggleEditMode() })) {
                 Label("Edit", systemImage: "pencil")
             }
@@ -283,6 +289,7 @@ struct PlayView: View {
     private func toggleEditMode() {
         if isEditing {
             isEditing = false
+            editMode.isReordering = false
             loadSong()
         } else {
             editMode.load(from: song)

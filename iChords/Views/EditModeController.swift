@@ -6,6 +6,9 @@ import SwiftData
 final class EditModeController {
     var lines: [EditableLine] = []
     var editingLine: EditableLine? = nil
+    /// Drag handles instead of swipes: a List in edit mode turns swipe actions off,
+    /// so the two can't both be on at once.
+    var isReordering = false
 
     func load(from song: Song) {
         let rawLines = song.chords.components(separatedBy: "\n")
