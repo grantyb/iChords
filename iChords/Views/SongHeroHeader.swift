@@ -9,7 +9,7 @@ struct SongHeroHeader: View {
     let chords: [String]
     let onChordTap: (String) -> Void
     let onArtworkTap: (ArtworkPresentation) -> Void
-    let onEditDetails: (SongDetailsEditor.Field) -> Void
+    let onEditDetails: () -> Void
 
     private var artworkUrl: URL? { song.artworkUrl.flatMap(URL.init) }
 
@@ -49,16 +49,16 @@ struct SongHeroHeader: View {
         }
     }
 
-    /// Either name opens the details editor on the one that was tapped.
+    /// Either name opens the rename alert.
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Button { onEditDetails(.title) } label: {
+            Button(action: onEditDetails) {
                 Text(parsed.title ?? song.title)
                     .font(.title2.bold())
                     .lineLimit(2)
             }
             .accessibilityHint("Edit the song's title")
-            Button { onEditDetails(.artist) } label: {
+            Button(action: onEditDetails) {
                 Text(parsed.artist ?? song.artist)
                     .font(.headline)
                     .foregroundStyle(.secondary)

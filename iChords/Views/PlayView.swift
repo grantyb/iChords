@@ -12,7 +12,7 @@ struct PlayView: View {
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
     @State private var artworkPresentation: ArtworkPresentation?
-    @State private var editingDetails: SongDetailsEditor.Field?
+    @State private var rename = SongRenameDraft()
 
     @State private var fileLink = SongFileLink()
 
@@ -55,8 +55,10 @@ struct PlayView: View {
             ChordDetailSheet(selection: selection)
         }
         .fullScreenCover(item: $artworkPresentation) { ArtworkViewer(presentation: $0) }
-        .sheet(item: $editingDetails) { field in
-            SongDetailsEditor(song: song, focus: field, onSave: rename)
+        .alert("Song details", isPresented: Bindable(rename).isPresented) {
+            renameFields
+        } message: {
+            Text("The song's title and artist.")
         }
         .sheet(item: Bindable(fileLink).picker) { mode in
             DocumentPicker(mode: mode) { url in try? fileSync.link(song, to: url) }
@@ -195,7 +197,7 @@ struct PlayView: View {
             onArtworkTap: { presentation in
                 withTransaction(.instant) { artworkPresentation = presentation }
             },
-            onEditDetails: { editingDetails = $0 }
+            onEditDetails: { rename.begin(with: song) }
         )
     }
 
@@ -205,9 +207,29 @@ struct PlayView: View {
         selectedChord = ChordSelection(symbol: symbol, songChords: ChordProParser.uniqueChords(in: parsed))
     }
 
+    /// An alert rather than a sheet: it brings the keyboard up as part of its own
+    /// transition, where a sheet settles first and the keyboard follows separately,
+    /// dragging the sheet taller with it.
+    @ViewBuilder
+    private var renameFields: some View {
+        TextField("Title", text: Bindable(rename).title)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+        TextField("Artist", text: Bindable(rename).artist)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+        Button("Cancel", role: .cancel) {}
+        Button("Save") { applyRename() }.disabled(!rename.isValid)
+    }
+
+    private func applyRename() {
+        guard rename.isValid else { return }
+        apply(title: rename.trimmedTitle, artist: rename.trimmedArtist)
+    }
+
     /// Renames the song in the library, and in the source's own header directives if it
     /// declares any, so the sheet and the linked file agree with the library.
-    private func rename(title: String, artist: String) {
+    private func apply(title: String, artist: String) {
         song.title = title
         song.artist = artist
         let rewritten = ChordProHeader.rewriting(title: title, artist: artist, in: song.chords)
