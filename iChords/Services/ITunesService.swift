@@ -23,9 +23,8 @@ enum ITunesService {
     }
 
     private static func searchURL(artist: String, title: String) -> URL? {
-        let term = "\(artist) \(title)"
-        guard let encoded = term.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return nil }
-        return URL(string: "https://itunes.apple.com/search?term=\(encoded)&entity=song&limit=\(searchLimit)")
+        URL("https://itunes.apple.com/search",
+            query: ["term": "\(artist) \(title)", "entity": "song", "limit": String(searchLimit)])
     }
 
     /// Reissues and deluxe editions repeat the same picture; show it once.

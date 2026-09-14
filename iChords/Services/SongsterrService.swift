@@ -3,8 +3,7 @@ import Foundation
 enum SongsterrService {
 
     static func search(query: String) async throws -> [SongsterrResult] {
-        guard let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "https://www.songsterr.com/api/songs?pattern=\(encoded)")
+        guard let url = URL("https://www.songsterr.com/api/songs", query: ["pattern": query])
         else { throw URLError(.badURL) }
 
         var request = URLRequest(url: url)

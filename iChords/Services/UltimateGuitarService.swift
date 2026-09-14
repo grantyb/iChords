@@ -33,8 +33,8 @@ enum UltimateGuitarService {
     // MARK: - Pages
 
     private static func searchPage(type: String, query: String) async throws -> SearchPage {
-        guard let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "\(host)/search.php?search_type=\(type)&value=\(encoded)") else { throw URLError(.badURL) }
+        guard let url = URL("\(host)/search.php", query: ["search_type": type, "value": query])
+        else { throw URLError(.badURL) }
         return try await load(SearchPage.self, from: url)
     }
 
