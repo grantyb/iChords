@@ -115,38 +115,23 @@ struct LineEditorModal: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(uniqueChords, id: \.self) { chord in
-                                Button {
-                                    bridge.insert(chord)
-                                } label: {
-                                    Text(chord)
-                                        .font(.system(.caption2, design: .monospaced).bold())
-                                        .foregroundColor(Theme.accent)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 5)
-                                        .background(Theme.accent.opacity(0.15))
-                                        .cornerRadius(5)
-                                }
+                                ChordChip(symbol: chord) { bridge.insert(chord) }
                             }
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                     }
-                    .background(Color(.secondarySystemBackground))
-                    Rectangle().fill(Color(.tertiarySystemBackground)).frame(height: 1)
+                    .background(.bar)
                 }
                 InlineLineTextEditor(text: $editText, bridge: bridge)
                     .padding(12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .background(Color(.systemBackground))
-            .navigationTitle("Edit Line")
+            .navigationTitle("Edit line")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color(.secondarySystemBackground), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
-                        .foregroundColor(Color.secondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -154,7 +139,6 @@ struct LineEditorModal: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .foregroundColor(Theme.accent)
                 }
             }
         }

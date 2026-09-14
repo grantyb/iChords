@@ -16,7 +16,6 @@ struct ContentView: View {
                     }
                 }
         }
-        .tint(Theme.accent)
         .onAppear {
             guard !didRestore else { return }
             didRestore = true

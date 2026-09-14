@@ -16,11 +16,9 @@ struct FolderSyncView: View {
     var body: some View {
         NavigationStack {
             content
-                .background(Color(.systemBackground))
                 .navigationTitle("Chords folder")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
-                .toolbarBackground(Color(.secondarySystemBackground), for: .navigationBar)
         }
         .sheet(item: $picker) { mode in DocumentPicker(mode: mode) { handlePick($0, mode: mode) } }
         .alert("Couldn't sync", isPresented: $importError.isPresent) {
@@ -43,7 +41,7 @@ struct FolderSyncView: View {
             .scrollContentBackground(.hidden)
             .onChange(of: sync.lastError) { if let error = sync.lastError { importError = error } }
         } else {
-            ProgressView().tint(Theme.accent)
+            ProgressView()
         }
     }
 
@@ -52,16 +50,15 @@ struct FolderSyncView: View {
     private func folderSection(_ sync: FolderSync) -> some View {
         Section {
             HStack {
-                Image(systemName: "folder").foregroundColor(Theme.accent)
-                Text(sync.folderName ?? "No folder chosen").foregroundColor(Color.primary)
+                Image(systemName: "folder").foregroundStyle(Theme.accent)
+                Text(sync.folderName ?? "No folder chosen")
                 Spacer()
                 Button(sync.folderURL == nil ? "Choose…" : "Change…") { picker = .openFolder }
-                    .foregroundColor(Theme.accent)
+                    .buttonStyle(.glass)
             }
         } footer: {
             Text("Pick the folder where you keep your .chordpro files, for example in iCloud Drive.")
         }
-        .listRowBackground(Color(.secondarySystemBackground))
     }
 
     private func actionsSection(_ sync: FolderSync) -> some View {
@@ -76,14 +73,13 @@ struct FolderSyncView: View {
                 Task { await sync.sync(sync.entries.filter(\.needsSync)) }
             }
         }
-        .listRowBackground(Color(.secondarySystemBackground))
         .disabled(sync.isWorking)
     }
 
     private func actionRow(_ title: String, icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .foregroundColor(enabled ? Theme.accent : Color.secondary)
+                .foregroundStyle(enabled ? Theme.accent : Color.secondary)
         }
         .disabled(!enabled)
     }
@@ -91,7 +87,7 @@ struct FolderSyncView: View {
     private func filesSection(_ sync: FolderSync) -> some View {
         Section {
             if sync.entries.isEmpty && !sync.isWorking {
-                Text("No .chordpro files in this folder.").foregroundColor(Color.secondary)
+                Text("No .chordpro files in this folder.").foregroundStyle(.secondary)
             }
             ForEach(sync.entries) { entry in
                 fileRow(entry) { Task { await sync.sync([entry]) } }
@@ -100,10 +96,9 @@ struct FolderSyncView: View {
             HStack {
                 Text(filesHeader(sync))
                 Spacer()
-                if sync.isWorking { ProgressView().tint(Theme.accent).scaleEffect(0.8) }
+                if sync.isWorking { ProgressView().controlSize(.small) }
             }
         }
-        .listRowBackground(Color(.secondarySystemBackground))
     }
 
     private func filesHeader(_ sync: FolderSync) -> String {
@@ -115,10 +110,10 @@ struct FolderSyncView: View {
         Button(action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.name).foregroundColor(Color.primary).lineLimit(1)
+                    Text(entry.name).lineLimit(1)
                     if let modified = entry.modified {
                         Text(modified.formatted(date: .abbreviated, time: .shortened))
-                            .font(.caption).foregroundColor(Color.secondary)
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
@@ -126,18 +121,17 @@ struct FolderSyncView: View {
             }
         }
         .disabled(!entry.needsSync)
-        .listRowBackground(entry.status == .changed ? Theme.section.opacity(0.12) : Color(.secondarySystemBackground))
+        .listRowBackground(entry.status == .changed ? Theme.section.opacity(0.12) : nil)
     }
 
     private func statusBadge(_ status: FolderSync.Status) -> some View {
         Text(status.rawValue.uppercased())
             .font(.system(size: 10, weight: .semibold))
             .tracking(0.5)
-            .foregroundColor(badgeColor(status))
+            .foregroundStyle(badgeColor(status))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(badgeColor(status).opacity(0.15))
-            .cornerRadius(4)
+            .glassEffect(.regular.tint(badgeColor(status).opacity(0.2)), in: .capsule)
     }
 
     private func badgeColor(_ status: FolderSync.Status) -> Color {
@@ -152,10 +146,8 @@ struct FolderSyncView: View {
         Section {
             Button { picker = .open } label: {
                 Label("Open a single file…", systemImage: "doc")
-                    .foregroundColor(Theme.accent)
             }
         }
-        .listRowBackground(Color(.secondarySystemBackground))
     }
 
     // MARK: - Actions
