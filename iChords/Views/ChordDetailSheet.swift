@@ -15,7 +15,7 @@ struct ChordDetailSheet: View {
     @Environment(AppState.self) private var appState
     let selection: ChordSelection
     @State private var chordIndex: Int
-    @State private var page = 0
+    @State private var page: Int?
 
     init(selection: ChordSelection) {
         self.selection = selection
@@ -29,73 +29,61 @@ struct ChordDetailSheet: View {
             if let chord = Chord.parse(symbol) {
                 header(chord)
                 instrumentPicker
-                diagram(chord)
+                diagrams(chord)
             } else {
                 Text("Couldn't read the chord \"\(symbol)\".")
-                    .foregroundColor(Color.secondary)
+                    .foregroundStyle(.secondary)
+                Spacer()
             }
-            Spacer(minLength: 0)
         }
         .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.systemBackground))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
-    /// The chord name, swipeable left and right through the song's other chords.
+    // MARK: - Header
+
     private func header(_ chord: Chord) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 stepButton("chevron.left", to: chordIndex - 1)
                 Text(chord.symbol)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundColor(Theme.accent)
-                    .contentTransition(.identity)
+                    .foregroundStyle(Theme.accent)
                 stepButton("chevron.right", to: chordIndex + 1)
                 Spacer()
                 if selection.chords.count > 1 {
                     Text("\(chordIndex + 1) of \(selection.chords.count)")
                         .font(.caption)
-                        .foregroundColor(Color.secondary)
+                        .foregroundStyle(.secondary)
                 }
             }
             Text(chord.noteNames.joined(separator: "  "))
-                .font(.system(.subheadline, design: .monospaced))
-                .foregroundColor(Color.secondary)
+                .font(.subheadline)
+                .monospaced()
+                .foregroundStyle(.secondary)
             if !chord.quality.isRecognised {
                 Text("Unfamiliar chord type; showing a plain triad.")
                     .font(.caption)
-                    .foregroundColor(Theme.section)
+                    .foregroundStyle(Theme.section)
             }
         }
-        .contentShape(Rectangle())
-        .simultaneousGesture(chordSwipe)
     }
 
     @ViewBuilder
     private func stepButton(_ icon: String, to index: Int) -> some View {
         if selection.chords.count > 1 {
-            Button { show(index) } label: {
-                Image(systemName: icon)
-                    .font(.title3.weight(.semibold))
-                    .foregroundColor(Color.secondary)
-                    .frame(width: 34, height: 40)
-                    .contentShape(Rectangle())
+            Button(icon == "chevron.left" ? "Previous chord" : "Next chord", systemImage: icon) {
+                show(index)
             }
-            .buttonStyle(.plain)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
         }
     }
 
-    /// Swiping the name moves to the song's next or previous chord, wrapping around.
-    private var chordSwipe: some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onEnded { value in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                show(chordIndex + (value.translation.width < 0 ? 1 : -1))
-            }
-    }
-
+    /// Steps to another of the song's chords, wrapping around at either end.
     private func show(_ index: Int) {
         let count = selection.chords.count
         guard count > 1 else { return }
@@ -112,89 +100,85 @@ struct ChordDetailSheet: View {
         .onChange(of: appState.chordInstrument) { appState.save() }
     }
 
-    private func diagram(_ chord: Chord) -> some View {
-        let pages = pages(for: chord)
+    // MARK: - Diagrams
+
+    private func diagrams(_ chord: Chord) -> some View {
+        let captions = self.captions(for: chord)
         return VStack(spacing: 6) {
-            pager(pages)
-            caption(pages)
+            pager(chord, count: captions.count)
+            caption(captions)
         }
         .onChange(of: appState.chordInstrument) { old, new in
             // Guitar and fretboard share pages, as do piano and notation.
-            if old.showsFretPositions != new.showsFretPositions || page >= pages.count { page = 0 }
+            if old.showsFretPositions != new.showsFretPositions { page = 0 }
         }
     }
 
-    private func pager(_ pages: [DiagramPage]) -> some View {
-        TabView(selection: $page) {
-            ForEach(pages) { $0.content.frame(maxWidth: .infinity).tag($0.id) }
+    private func pager(_ chord: Chord, count: Int) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { index in
+                    diagram(chord, at: index)
+                        .containerRelativeFrame(.horizontal)
+                        .id(index)
+                }
+            }
+            .scrollTargetLayout()
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .frame(height: appState.chordInstrument == .guitar ? 250 : 150)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $page)
+        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder
-    private func caption(_ pages: [DiagramPage]) -> some View {
-        if let current = pages.first(where: { $0.id == page }) ?? pages.first {
+    private func diagram(_ chord: Chord, at index: Int) -> some View {
+        switch appState.chordInstrument {
+        case .guitar:
+            if let voicing = voicings(chord)[safe: index] { GuitarChordDiagram(voicing: voicing) }
+        case .fretboard:
+            if let voicing = voicings(chord)[safe: index] { FretboardDiagram(voicing: voicing) }
+        case .piano:
+            if let keys = chord.pianoVoicings[safe: index] { PianoChordDiagram(chord: chord, keys: keys) }
+        case .notation:
+            if let keys = chord.pianoVoicings[safe: index] { StaffChordDiagram(chord: chord, keys: keys) }
+        }
+    }
+
+    @ViewBuilder
+    private func caption(_ captions: [String]) -> some View {
+        let index = min(page ?? 0, captions.count - 1)
+        if captions.indices.contains(index) {
             HStack {
-                Text(current.caption)
+                Text(captions[index])
                 Spacer()
-                if pages.count > 1 { Text("\(current.id + 1) of \(pages.count)  ‹ swipe ›") }
+                if captions.count > 1 { Text("\(index + 1) of \(captions.count)") }
             }
             .font(.caption)
-            .foregroundColor(Color.secondary)
+            .foregroundStyle(.secondary)
         }
     }
 
-    private func pages(for chord: Chord) -> [DiagramPage] {
-        switch appState.chordInstrument {
-        case .guitar: return guitarPages(chord)
-        case .fretboard: return fretboardPages(chord)
-        case .piano: return pianoPages(chord)
-        case .notation: return notationPages(chord)
-        }
-    }
+    // MARK: - Pages
 
-    private func guitarPages(_ chord: Chord) -> [DiagramPage] {
-        positionPages(chord) { AnyView(GuitarChordDiagram(voicing: $0)) }
-    }
+    private func voicings(_ chord: Chord) -> [GuitarVoicing] { GuitarVoicings.voicings(for: chord) }
 
-    private func fretboardPages(_ chord: Chord) -> [DiagramPage] {
-        positionPages(chord) { AnyView(FretboardDiagram(voicing: $0)) }
+    private func captions(for chord: Chord) -> [String] {
+        appState.chordInstrument.showsFretPositions ? positionCaptions(chord) : inversionCaptions(chord)
     }
 
     /// One page per guitar position; the guitar and fretboard views share page numbers.
-    private func positionPages(_ chord: Chord, render: (GuitarVoicing) -> AnyView) -> [DiagramPage] {
-        let voicings = GuitarVoicings.voicings(for: chord)
-        guard !voicings.isEmpty else {
-            return [DiagramPage(id: 0, caption: "No guitar shape known for this chord.", content: AnyView(EmptyView()))]
-        }
-        return voicings.enumerated().map { i, v in
-            DiagramPage(id: i, caption: positionCaption(v), content: render(v))
-        }
-    }
-
-    private func positionCaption(_ voicing: GuitarVoicing) -> String {
-        voicing.baseFret == 1 ? "Open position" : "\(Self.ordinal(voicing.baseFret)) fret"
-    }
-
-    private func pianoPages(_ chord: Chord) -> [DiagramPage] {
-        voicingPages(chord) { AnyView(PianoChordDiagram(chord: chord, keys: $0)) }
-    }
-
-    private func notationPages(_ chord: Chord) -> [DiagramPage] {
-        voicingPages(chord) { AnyView(StaffChordDiagram(chord: chord, keys: $0)) }
+    private func positionCaptions(_ chord: Chord) -> [String] {
+        let voicings = voicings(chord)
+        guard !voicings.isEmpty else { return ["No guitar shape known for this chord."] }
+        return voicings.map { $0.baseFret == 1 ? "Open position" : "\(Self.ordinal($0.baseFret)) fret" }
     }
 
     /// One page per inversion; the piano and notation views share page numbers.
-    private func voicingPages(_ chord: Chord, render: ([Int]) -> AnyView) -> [DiagramPage] {
-        chord.pianoVoicings.enumerated().map { i, keys in
-            DiagramPage(id: i, caption: inversionCaption(chord, i), content: render(keys))
+    private func inversionCaptions(_ chord: Chord) -> [String] {
+        chord.pianoVoicings.indices.map { index in
+            if chord.bassPitchClass != nil { return "Bass note lowest" }
+            return index == 0 ? "Root position" : "\(Self.ordinal(index)) inversion"
         }
-    }
-
-    private func inversionCaption(_ chord: Chord, _ index: Int) -> String {
-        if chord.bassPitchClass != nil { return "Bass note lowest" }
-        return index == 0 ? "Root position" : "\(Self.ordinal(index)) inversion"
     }
 
     private static func ordinal(_ n: Int) -> String {
@@ -204,9 +188,8 @@ struct ChordDetailSheet: View {
     }
 }
 
-/// One swipeable alternative in the chord sheet.
-private struct DiagramPage: Identifiable {
-    let id: Int
-    let caption: String
-    let content: AnyView
+extension Collection {
+    subscript(safe index: Index) -> Element? {
+        indices.contains(index) ? self[index] : nil
+    }
 }
