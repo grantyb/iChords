@@ -10,6 +10,7 @@ struct SongHeroHeader: View {
     let chords: [String]
     let onChordTap: (String) -> Void
     let onEditDetails: () -> Void
+    let onChooseArtwork: () -> Void
 
     /// How far the names hang below the sleeve. The header is this plus the sleeve,
     /// which is as wide as the screen and square — about 54% of a 6.3" phone.
@@ -35,6 +36,10 @@ struct SongHeroHeader: View {
                 .overlay { ArtworkImage(url: artworkUrl) }
                 .clipped()
                 .mask { dissolve }
+                .contentShape(.rect)
+                .onLongPressGesture(perform: onChooseArtwork)
+                .accessibilityLabel("Cover art")
+                .accessibilityHint("Touch and hold to choose different artwork")
         }
     }
 

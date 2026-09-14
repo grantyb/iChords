@@ -12,6 +12,7 @@ struct PlayView: View {
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
     @State private var rename = SongRenameDraft()
+    @State private var choosingArtwork = false
 
     @State private var fileLink = SongFileLink()
 
@@ -52,6 +53,9 @@ struct PlayView: View {
         }
         .sheet(item: $selectedChord) { selection in
             ChordDetailSheet(selection: selection)
+        }
+        .sheet(isPresented: $choosingArtwork) {
+            ArtworkPicker(song: song, onChoose: chooseArtwork)
         }
         .alert("Song details", isPresented: Bindable(rename).isPresented) {
             renameFields
@@ -192,7 +196,8 @@ struct PlayView: View {
             parsed: parsed,
             chords: ChordProParser.uniqueChords(in: parsed),
             onChordTap: { selectChord($0, in: parsed) },
-            onEditDetails: { rename.begin(with: song) }
+            onEditDetails: { rename.begin(with: song) },
+            onChooseArtwork: { choosingArtwork = true }
         )
     }
 
@@ -220,6 +225,12 @@ struct PlayView: View {
     private func applyRename() {
         guard rename.isValid else { return }
         apply(title: rename.trimmedTitle, artist: rename.trimmedArtist)
+    }
+
+    private func chooseArtwork(_ option: ArtworkOption) {
+        song.artworkUrl = option.url
+        ImageCache.shared.prefetch(URL(string: option.url))
+        try? modelContext.save()
     }
 
     /// Renames the song in the library, and in the source's own header directives if it
