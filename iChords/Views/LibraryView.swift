@@ -11,6 +11,17 @@ enum SortOption: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The names this sort reads by, filed the way a shelf would file them.
+    func order(_ songs: [Song]) -> [Song] {
+        switch self {
+        case .artist: songs.sorted { $0.shelfKey < $1.shelfKey }
+        case .songName: songs.sorted { $0.title.shelfKey < $1.title.shelfKey }
+        default: songs
+        }
+    }
+
+    /// The store can only order by stored values, so the two name sorts are finished
+    /// in memory; these keep the rows from jumping while that happens.
     var descriptors: [SortDescriptor<Song>] {
         switch self {
         case .lastPlayedDesc: [SortDescriptor(\.lastPlayedAt, order: .reverse)]
@@ -90,7 +101,7 @@ private struct SongList: View {
 
     var body: some View {
         List {
-            ForEach(songs) { song in
+            ForEach(sort.order(songs)) { song in
                 NavigationLink(value: song.id) { SongRow(song: song, leads: leads) }
                     .swipeActions(edge: .leading) { favouriteButton(song) }
                     .swipeActions(edge: .trailing) { deleteButton(song) }
@@ -130,6 +141,23 @@ private struct SongList: View {
         Button("Delete", systemImage: "trash", role: .destructive) {
             song.deletedAt = Date()
         }
+    }
+}
+
+private extension Song {
+    /// Artist first, then title, both filed ignoring a leading article.
+    var shelfKey: (String, String) { (artist.shelfKey, title.shelfKey) }
+}
+
+extension String {
+    /// The string as a library would file it: a leading "the", "a" or "an" is ignored,
+    /// so The Cure sits under C.
+    var shelfKey: String {
+        let folded = lowercased()
+        for article in ["the ", "an ", "a "] where folded.hasPrefix(article) {
+            return String(folded.dropFirst(article.count))
+        }
+        return folded
     }
 }
 
