@@ -12,6 +12,7 @@ struct PlayView: View {
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
     @State private var artworkPresentation: ArtworkPresentation?
+    @State private var editingDetails: SongDetailsEditor.Field?
 
     @State private var fileLink = SongFileLink()
 
@@ -54,6 +55,9 @@ struct PlayView: View {
             ChordDetailSheet(selection: selection)
         }
         .fullScreenCover(item: $artworkPresentation) { ArtworkViewer(presentation: $0) }
+        .sheet(item: $editingDetails) { field in
+            SongDetailsEditor(song: song, focus: field, onSave: rename)
+        }
         .sheet(item: Bindable(fileLink).picker) { mode in
             DocumentPicker(mode: mode) { url in try? fileSync.link(song, to: url) }
         }
@@ -186,7 +190,8 @@ struct PlayView: View {
             onChordTap: { selectChord($0, in: parsed) },
             onArtworkTap: { presentation in
                 withTransaction(.instant) { artworkPresentation = presentation }
-            }
+            },
+            onEditDetails: { editingDetails = $0 }
         )
     }
 
@@ -194,6 +199,20 @@ struct PlayView: View {
     /// step through them.
     private func selectChord(_ symbol: String, in parsed: ParsedSong) {
         selectedChord = ChordSelection(symbol: symbol, songChords: ChordProParser.uniqueChords(in: parsed))
+    }
+
+    /// Renames the song in the library, and in the source's own header directives if it
+    /// declares any, so the sheet and the linked file agree with the library.
+    private func rename(title: String, artist: String) {
+        song.title = title
+        song.artist = artist
+        let rewritten = ChordProHeader.rewriting(title: title, artist: artist, in: song.chords)
+        if rewritten != song.chords {
+            ChordVersion.saveNewVersion(for: song, text: rewritten, context: modelContext)
+            fileSync.writeBack(song)
+        }
+        try? modelContext.save()
+        loadSong()
     }
 
     // MARK: - Loading
