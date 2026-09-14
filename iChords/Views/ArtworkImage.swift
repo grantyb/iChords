@@ -8,7 +8,15 @@ struct ArtworkImage<Placeholder: View>: View {
     var contentMode: ContentMode = .fill
     @ViewBuilder let placeholder: () -> Placeholder
 
-    @State private var image: UIImage?
+    /// The image together with the URL it was loaded for. The two have to travel
+    /// together: rows and headers are reused as their song changes, so an image held
+    /// on its own outlives the URL it belongs to and the old cover stays on screen.
+    @State private var loaded: Loaded?
+
+    private struct Loaded {
+        let url: URL
+        let image: UIImage
+    }
 
     var body: some View {
         content
@@ -17,18 +25,31 @@ struct ArtworkImage<Placeholder: View>: View {
 
     @ViewBuilder
     private var content: some View {
-        if let image = image ?? storedImage {
+        if let image = currentImage {
             Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
         } else {
             placeholder()
         }
     }
 
-    private var storedImage: UIImage? { url.flatMap { ImageCache.shared.stored($0) } }
+    /// The loaded image if it is this URL's, otherwise whatever the cache already
+    /// holds, which is what lets a known cover draw on the very first frame.
+    private var currentImage: UIImage? {
+        if let loaded, loaded.url == url { return loaded.image }
+        return url.flatMap { ImageCache.shared.stored($0) }
+    }
 
     private func load() async {
-        guard let url, image == nil, storedImage == nil else { return }
-        image = await ImageCache.shared.image(for: url)
+        guard let url else { return }
+        if let image = ImageCache.shared.stored(url) {
+            loaded = Loaded(url: url, image: image)
+            return
+        }
+        // A prefetch of the same artwork may have landed it while this was in flight.
+        let fetched = await ImageCache.shared.image(for: url)
+        if let image = fetched ?? ImageCache.shared.stored(url) {
+            loaded = Loaded(url: url, image: image)
+        }
     }
 }
 
