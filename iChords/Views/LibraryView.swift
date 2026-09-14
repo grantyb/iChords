@@ -1,362 +1,190 @@
 import SwiftUI
 import SwiftData
 
-enum SortOption: String, CaseIterable {
+enum SortOption: String, CaseIterable, Identifiable {
     case lastPlayedDesc = "Last played (newest)"
     case lastPlayedAsc = "Last played (oldest)"
     case mostPlayed = "Most played"
     case leastPlayed = "Least played"
     case artist = "Artist"
     case songName = "Song name"
+
+    var id: String { rawValue }
+
+    var descriptors: [SortDescriptor<Song>] {
+        switch self {
+        case .lastPlayedDesc: [SortDescriptor(\.lastPlayedAt, order: .reverse)]
+        case .lastPlayedAsc: [SortDescriptor(\.lastPlayedAt, order: .forward)]
+        case .mostPlayed: [SortDescriptor(\.sessionCount, order: .reverse), SortDescriptor(\.title)]
+        case .leastPlayed: [SortDescriptor(\.sessionCount, order: .forward), SortDescriptor(\.title)]
+        case .artist: [SortDescriptor(\.artist), SortDescriptor(\.title)]
+        case .songName: [SortDescriptor(\.title)]
+        }
+    }
 }
 
 struct LibraryView: View {
-    @Environment(\.modelContext) private var modelContext
     @Environment(AppState.self) private var appState
-    @Environment(SongFileSync.self) private var fileSync
-    @State private var songs: [Song] = []
-    @State private var showSortMenu = false
-    @State private var hasFavourites = false
+    @State private var showSearch = false
 
     var body: some View {
-        @Bindable var state = appState
-        VStack(spacing: 0) {
-            header
-            if !songs.isEmpty || appState.favouritesOnly {
-                controls
-            }
-            songList
+        SongList(sort: appState.sortOption, favouritesOnly: appState.favouritesOnly) {
+            showSearch = true
         }
-        .background(Color(.systemBackground))
-        .onAppear { loadSongs() }
-        .onChange(of: appState.sortOption) { loadSongs() }
-        .onChange(of: appState.favouritesOnly) { loadSongs() }
-        .onChange(of: appState.showSearch) {
-            if !appState.showSearch { loadSongs() }
-        }
-        .sheet(isPresented: $state.showSearch) {
-            NavigationStack {
-                SearchView()
-            }
+        .navigationTitle("Chords")
+        .toolbar { toolbar }
+        .sheet(isPresented: $showSearch) { SearchView() }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { sortMenu }
+        ToolbarSpacer(.flexible, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) { favouritesToggle }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Add song", systemImage: "plus") { showSearch = true }
         }
     }
 
-    /// A plain drop-down: an anchored popover rather than a system Menu, whose iOS 26
-    /// morphing dismissal hid and clipped the label. The label is sized to the widest
-    /// option so it never resizes.
     private var sortMenu: some View {
-        Button { showSortMenu = true } label: { sortLabel }
-            .popover(isPresented: $showSortMenu, arrowEdge: .top) { sortOptions }
-    }
-
-    private var sortOptions: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(SortOption.allCases, id: \.self) { option in
-                Button {
-                    appState.sortOption = option
-                    appState.save()
-                    showSortMenu = false
-                } label: {
-                    HStack {
-                        Text(option.rawValue).foregroundColor(Color.primary).lineLimit(1).fixedSize()
-                        Spacer(minLength: 24)
-                        Image(systemName: "checkmark")
-                            .foregroundColor(Theme.accent)
-                            .opacity(appState.sortOption == option ? 1 : 0)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                }
-                if option != SortOption.allCases.last { Divider().overlay(Color(.tertiarySystemBackground)) }
+        @Bindable var state = appState
+        return Menu {
+            Picker("Sort by", selection: $state.sortOption) {
+                ForEach(SortOption.allCases) { Text($0.rawValue).tag($0) }
             }
-        }
-        .fixedSize()
-        .presentationCompactAdaptation(.popover)
-        .presentationBackground(Color(.secondarySystemBackground))
-    }
-
-    private var sortLabel: some View {
-        HStack(spacing: 4) {
-            ZStack(alignment: .leading) {
-                ForEach(SortOption.allCases, id: \.self) { Text($0.rawValue).hidden() }
-                Text(appState.sortOption.rawValue).foregroundColor(Color.primary)
-            }
-            .font(.subheadline)
-            Image(systemName: "chevron.down")
-                .font(.caption)
-                .foregroundColor(Color.secondary)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(6)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(.tertiarySystemBackground), lineWidth: 1))
-    }
-
-    private var addButton: some View {
-        Button {
-            appState.showSearch = true
-            appState.save()
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "plus")
-                    .font(.subheadline.weight(.bold))
-                Text("Add")
-                    .font(.subheadline.weight(.semibold))
-            }
-            .foregroundColor(.black)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Theme.accent)
-            .cornerRadius(20)
+            Label("Sort by", systemImage: "arrow.up.arrow.down")
         }
+        .onChange(of: appState.sortOption) { appState.save() }
     }
 
-    private var header: some View {
-        HStack {
-            Image(systemName: "music.note.list")
-                .font(.title.weight(.bold))
-                .foregroundColor(Theme.accent)
-            Text("Chords")
-                .font(.largeTitle.bold())
-                .foregroundColor(Color.primary)
-
-            Spacer()
-
-            addButton
+    private var favouritesToggle: some View {
+        @Bindable var state = appState
+        return Toggle(isOn: $state.favouritesOnly) {
+            Label("Favourites only", systemImage: appState.favouritesOnly ? "heart.fill" : "heart")
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .toggleStyle(.button)
+        .tint(Theme.favourite)
+        .onChange(of: appState.favouritesOnly) { appState.save() }
+    }
+}
+
+/// The songs themselves. A separate view so the fetch can be rebuilt whenever the
+/// sort or the favourites filter changes.
+private struct SongList: View {
+    @Environment(SongFileSync.self) private var fileSync
+    @Query private var songs: [Song]
+    private let favouritesOnly: Bool
+    private let onAdd: () -> Void
+
+    init(sort: SortOption, favouritesOnly: Bool, onAdd: @escaping () -> Void) {
+        self.favouritesOnly = favouritesOnly
+        self.onAdd = onAdd
+        _songs = Query(
+            filter: #Predicate<Song> { $0.deletedAt == nil && (!favouritesOnly || $0.isFavourite) },
+            sort: sort.descriptors
+        )
     }
 
-    private var controls: some View {
-        HStack(spacing: 8) {
-            sortMenu
-
-            Spacer()
-
-            if hasFavourites {
-                Button {
-                    appState.favouritesOnly.toggle()
-                    appState.save()
-                } label: {
-                    Image(systemName: appState.favouritesOnly ? "heart.fill" : "heart")
-                        .foregroundColor(appState.favouritesOnly ? Theme.favourite : Color.secondary)
-                        .font(.title3)
-                }
+    var body: some View {
+        List {
+            ForEach(songs) { song in
+                NavigationLink(value: song.id) { SongRow(song: song) }
+                    .swipeActions(edge: .leading) { favouriteButton(song) }
+                    .swipeActions(edge: .trailing) { deleteButton(song) }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .listStyle(.plain)
+        .refreshable { await fileSync.refreshAllAndWait(patience: .seconds(8)) }
+        .overlay { if songs.isEmpty { emptyState } }
     }
 
-    private var songList: some View {
-        Group {
-            if songs.isEmpty && !appState.favouritesOnly {
-                GeometryReader { geo in
-                    let φ: CGFloat = 1.618
-                    VStack(spacing: 0) {
-                        // Icon + heading in the upper portion of the screen
-                        Spacer().frame(height: geo.size.height * 0.18)
-
-                        VStack(spacing: 14) {
-                            Image(systemName: "guitars")
-                                .font(.system(size: 80))
-                                .foregroundColor(Theme.accent.opacity(0.2))
-
-                            Text("Your chord library is empty")
-                                .font(.headline)
-                                .foregroundColor(Color.primary)
-                        }
-                        .frame(maxWidth: .infinity)
-
-                        Spacer()
-
-                        // CTA at the golden mean (~61.8% from top)
-                        Button {
-                            appState.showSearch = true
-                            appState.save()
-                        } label: {
-                            Text("Add your first song")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, 12)
-                                .background(Color.blue)
-                                .cornerRadius(22)
-                        }
-
-                        // Bottom spacer = height / φ² ≈ 38.2% of height
-                        Spacer().frame(height: geo.size.height / φ / φ)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if songs.isEmpty && appState.favouritesOnly {
-                VStack {
-                    Spacer()
-                    Text("No favourites yet.")
-                        .foregroundColor(Color.secondary)
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                List {
-                    ForEach(songs) { song in
-                        ZStack {
-                            // A hidden link keeps the row tappable without a chevron.
-                            NavigationLink(value: song.id) { EmptyView() }.opacity(0)
-                            songRow(song)
-                        }
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                deleteSong(song)
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .refreshable { await fileSync.refreshAllAndWait(patience: .seconds(8)) }
+    @ViewBuilder
+    private var emptyState: some View {
+        if favouritesOnly {
+            ContentUnavailableView("No favourites yet",
+                                   systemImage: "heart",
+                                   description: Text("Swipe a song to keep it here."))
+        } else {
+            ContentUnavailableView {
+                Label("Your chord library is empty", systemImage: "guitars")
+            } description: {
+                Text("Find a song and play along with its chords.")
+            } actions: {
+                Button("Add your first song", action: onAdd)
+                    .buttonStyle(.glassProminent)
             }
         }
     }
 
-    private func deleteSong(_ song: Song) {
-        song.deletedAt = Date()
-        loadSongs()
+    private func favouriteButton(_ song: Song) -> some View {
+        Button("Favourite", systemImage: song.isFavourite ? "heart.slash" : "heart") {
+            song.toggleFavourite()
+        }
+        .tint(Theme.favourite)
     }
 
-    private func songRow(_ song: Song) -> some View {
-        HStack(spacing: 10) {
-            artwork(song)
+    private func deleteButton(_ song: Song) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) {
+            song.deletedAt = Date()
+        }
+    }
+}
+
+private struct SongRow: View {
+    let song: Song
+
+    var body: some View {
+        HStack(spacing: 12) {
+            artwork
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title)
                     .fontWeight(.semibold)
-                    .foregroundColor(Color.primary)
                     .lineLimit(1)
                 Text(song.artist)
                     .font(.subheadline)
-                    .foregroundColor(Color.secondary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
+                playHistory
             }
-            .layoutPriority(1)
-            Spacer(minLength: 8)
-            lastPlayedLabel(song)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(10)
+        .padding(.vertical, 4)
     }
 
-    /// Always two lines, so the column is only ever as wide as its widest word and the
-    /// title keeps the rest of the row.
-    @ViewBuilder
-    private func lastPlayedLabel(_ song: Song) -> some View {
-        if let lastPlayed = song.lastPlayedAt {
-            Text(formatTimeAgo(lastPlayed).replacingOccurrences(of: " ", with: "\n"))
-                .font(.caption2)
-                .foregroundColor(Color.secondary)
-                .multilineTextAlignment(.trailing)
-                .fixedSize()
+    /// Play count and last played on one line, so the title keeps the row's width
+    /// rather than competing with a column on the right.
+    private var playHistory: some View {
+        HStack(spacing: 4) {
+            if song.sessionCount > 0 {
+                Text("^[\(song.sessionCount) play](inflect: true)")
+            }
+            if let lastPlayed = song.lastPlayedAt {
+                if song.sessionCount > 0 { Text("·") }
+                Text(lastPlayed, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+            }
         }
+        .font(.caption)
+        .foregroundStyle(.tertiary)
+        .lineLimit(1)
     }
 
-    /// Cover art with one badge in its bottom-left corner carrying both the play count
-    /// and whether the song is a favourite.
-    private func artwork(_ song: Song) -> some View {
-        coverImage(song)
-            .frame(width: 52, height: 52)
-            .cornerRadius(6)
-            .overlay(alignment: .bottomLeading) { playCountBadge(song) }
-    }
-
-    private func coverImage(_ song: Song) -> some View {
+    private var artwork: some View {
         ArtworkImage(url: song.artworkUrl.flatMap(URL.init))
-    }
-
-    /// Tap to favourite: the count sits in a heart when it is one, a dark disc otherwise.
-    private func playCountBadge(_ song: Song) -> some View {
-        Button {
-            song.toggleFavourite()
-        } label: {
-            ZStack {
-                badgeShape(song)
-                Text("\(song.sessionCount)")
-                    .font(.system(size: 10, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundColor(.white)
-                    .offset(y: song.isFavourite ? -1 : 0)
-            }
-            .frame(width: 22, height: 22)
-            .padding(2)
-        }
-        .buttonStyle(.borderless)
+            .frame(width: 52, height: 52)
+            .clipShape(.rect(cornerRadius: 8))
+            .overlay(alignment: .bottomTrailing) { favouriteBadge }
     }
 
     @ViewBuilder
-    private func badgeShape(_ song: Song) -> some View {
+    private var favouriteBadge: some View {
         if song.isFavourite {
             Image(systemName: "heart.fill")
-                .font(.system(size: 22))
-                .foregroundColor(Theme.favourite)
-                .shadow(color: .black.opacity(0.5), radius: 1)
-        } else {
-            Circle().fill(.black.opacity(0.55))
+                .font(.caption2)
+                .foregroundStyle(Theme.favourite)
+                .padding(3)
+                .background(.regularMaterial, in: .circle)
+                .offset(x: 4, y: 4)
         }
-    }
-
-    private func loadSongs() {
-        var descriptor = FetchDescriptor<Song>(
-            predicate: #Predicate<Song> { $0.deletedAt == nil }
-        )
-
-        if appState.favouritesOnly {
-            descriptor = FetchDescriptor<Song>(
-                predicate: #Predicate<Song> { $0.deletedAt == nil && $0.isFavourite == true }
-            )
-        }
-
-        switch appState.sortOption {
-        case .lastPlayedDesc:
-            descriptor.sortBy = [SortDescriptor(\Song.lastPlayedAt, order: .reverse)]
-        case .lastPlayedAsc:
-            descriptor.sortBy = [SortDescriptor(\Song.lastPlayedAt, order: .forward)]
-        case .mostPlayed:
-            descriptor.sortBy = [SortDescriptor(\Song.sessionCount, order: .reverse), SortDescriptor(\Song.title, order: .forward)]
-        case .leastPlayed:
-            descriptor.sortBy = [SortDescriptor(\Song.sessionCount, order: .forward), SortDescriptor(\Song.title, order: .forward)]
-        case .artist:
-            descriptor.sortBy = [SortDescriptor(\Song.artist, order: .forward), SortDescriptor(\Song.title, order: .forward)]
-        case .songName:
-            descriptor.sortBy = [SortDescriptor(\Song.title, order: .forward)]
-        }
-
-        songs = (try? modelContext.fetch(descriptor)) ?? []
-
-        let favDescriptor = FetchDescriptor<Song>(
-            predicate: #Predicate<Song> { $0.deletedAt == nil && $0.isFavourite == true }
-        )
-        hasFavourites = ((try? modelContext.fetchCount(favDescriptor)) ?? 0) > 0
-    }
-
-    private func formatTimeAgo(_ date: Date) -> String {
-        let diff = Date().timeIntervalSince(date)
-        let mins = Int(diff / 60)
-        if mins < 1 { return "just now" }
-        if mins < 60 { return "\(mins)m ago" }
-        let hours = mins / 60
-        if hours < 24 { return "\(hours)h ago" }
-        let days = hours / 24
-        if days < 7 { return "\(days)d ago" }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "d MMM"
-        return formatter.string(from: date)
     }
 }

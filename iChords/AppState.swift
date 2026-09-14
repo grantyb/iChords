@@ -10,7 +10,6 @@ final class AppState {
     var favouritesOnly: Bool = false
 
     /// Search sheet
-    var showSearch: Bool = false
     var searchQuery: String = ""
     var searchSource: SongSource = .songsterr
     /// Security-scoped bookmark of the folder of .chordpro files to sync with.
@@ -49,7 +48,6 @@ final class AppState {
         var data: [String: Any] = [
             "sortOption": sortOption.rawValue,
             "favouritesOnly": favouritesOnly,
-            "showSearch": showSearch,
             "searchQuery": searchQuery,
             "searchSource": searchSource.rawValue,
             "activeSongId": activeSongId,
@@ -66,7 +64,6 @@ final class AppState {
             sortOption = opt
         }
         favouritesOnly = data["favouritesOnly"] as? Bool ?? false
-        showSearch = data["showSearch"] as? Bool ?? false
         searchQuery = data["searchQuery"] as? String ?? ""
         if let raw = data["searchSource"] as? String, let source = SongSource(rawValue: raw) {
             searchSource = source
