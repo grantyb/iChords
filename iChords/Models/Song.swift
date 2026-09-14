@@ -99,4 +99,11 @@ final class Song {
         isFavourite.toggle()
         favouritedAt = isFavourite ? Date() : nil
     }
+
+    /// Adopts a cover the user picked, fetching it before anything asks to draw it.
+    @MainActor
+    func useArtwork(_ option: ArtworkOption) {
+        artworkUrl = option.url
+        ImageCache.shared.prefetch(URL(string: option.url))
+    }
 }
