@@ -46,13 +46,17 @@ struct ChordDetailSheet: View {
 
     private func header(_ chord: Chord) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            // The name takes the slack between the chevrons, so stepping to a shorter
+            // chord doesn't drag the buttons across the sheet.
             HStack(spacing: 12) {
                 stepButton("chevron.left", to: chordIndex - 1)
                 Text(chord.symbol)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 stepButton("chevron.right", to: chordIndex + 1)
-                Spacer()
                 if selection.chords.count > 1 {
                     Text("\(chordIndex + 1) of \(selection.chords.count)")
                         .font(.caption)
