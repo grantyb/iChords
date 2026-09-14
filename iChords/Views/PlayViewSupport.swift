@@ -89,17 +89,22 @@ struct ToastView: View {
             if let text {
                 Text(text)
                     .font(.subheadline)
-                    .foregroundColor(Color.primary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(Color(.tertiarySystemBackground), in: Capsule())
-                    .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
+                    .glassEffect(.regular, in: .capsule)
                     .padding(.horizontal, 24)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.easeInOut(duration: 0.25), value: text)
         .allowsHitTesting(false)
+    }
+}
+
+extension Binding where Value == String? {
+    /// Drives an alert that is shown while a message is set and clears it on dismissal.
+    var isPresent: Binding<Bool> {
+        Binding<Bool>(get: { wrappedValue != nil }, set: { if !$0 { wrappedValue = nil } })
     }
 }

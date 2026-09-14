@@ -23,7 +23,7 @@ struct FolderSyncView: View {
                 .toolbarBackground(Color(.secondarySystemBackground), for: .navigationBar)
         }
         .sheet(item: $picker) { mode in DocumentPicker(mode: mode) { handlePick($0, mode: mode) } }
-        .alert("Couldn't sync", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+        .alert("Couldn't sync", isPresented: $importError.isPresent) {
             Button("OK") { importError = nil }
         } message: {
             Text(importError ?? "")

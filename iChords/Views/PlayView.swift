@@ -13,12 +13,7 @@ struct PlayView: View {
     @State private var selectedChord: ChordSelection?
     @State private var artworkPresentation: ArtworkPresentation?
 
-    // File linking
-    @State private var showLinkDialog = false
-    @State private var picker: DocumentPicker.Mode?
-    @State private var syncError: String?
-    @State private var toast: String?
-    @State private var backgroundRefresh: Task<SongFileSync.RefreshResult, Never>?
+    @State private var fileLink = SongFileLink()
 
     // Edit mode
     @State private var isEditing = false
@@ -59,18 +54,18 @@ struct PlayView: View {
             ChordDetailSheet(selection: selection)
         }
         .fullScreenCover(item: $artworkPresentation) { ArtworkViewer(presentation: $0) }
-        .sheet(item: $picker) { mode in
+        .sheet(item: Bindable(fileLink).picker) { mode in
             DocumentPicker(mode: mode) { url in try? fileSync.link(song, to: url) }
         }
-        .confirmationDialog(linkDialogTitle, isPresented: $showLinkDialog, titleVisibility: .visible) {
-            linkDialogButtons
-        }
-        .alert("File sync", isPresented: Binding(get: { syncError != nil }, set: { if !$0 { syncError = nil } })) {
-            Button("OK") { syncError = nil }
+        .confirmationDialog(linkDialogTitle,
+                            isPresented: Bindable(fileLink).showDialog,
+                            titleVisibility: .visible) { linkDialogButtons }
+        .alert("File sync", isPresented: Bindable(fileLink).error.isPresent) {
+            Button("OK") { fileLink.error = nil }
         } message: {
-            Text(syncError ?? "")
+            Text(fileLink.error ?? "")
         }
-        .overlay(alignment: .bottom) { ToastView(text: toast).padding(.bottom, 96) }
+        .overlay(alignment: .bottom) { ToastView(text: fileLink.toast).padding(.bottom, 96) }
         .onChange(of: fileSync.importCount) {
             if !isEditing { loadSong() }
         }
@@ -93,7 +88,7 @@ struct PlayView: View {
     private var toolbarItems: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Linked file", systemImage: isLinked ? "icloud.fill" : "icloud") {
-                showLinkDialog = true
+                fileLink.showDialog = true
             }
             Toggle(isOn: Binding(get: { isEditing }, set: { _ in toggleEditMode() })) {
                 Label("Edit", systemImage: "pencil")
@@ -110,7 +105,9 @@ struct PlayView: View {
     // MARK: - Sheet
 
     private func sheet(_ parsed: ParsedSong) -> some View {
-        let refresh: (() async -> Void)? = isLinked ? { await pullToRefresh() } : nil
+        let refresh: (() async -> Void)? = isLinked
+            ? { await fileLink.pullToRefresh(song, using: fileSync) }
+            : nil
         return AutoScrollView(controller: scroller, onRefresh: refresh) {
             VStack(alignment: .leading, spacing: 0) {
                 heroSection(parsed)
@@ -199,51 +196,6 @@ struct PlayView: View {
 
     private var isLinked: Bool { song.linkedFileBookmark != nil }
 
-    /// Lets the spinner retract after about a second while the fetch carries on behind it.
-    private func pullToRefresh() async {
-        Task { await restartBackgroundRefresh() }
-        try? await Task.sleep(for: .seconds(1))
-    }
-
-    /// Pulling again cancels a poll that is still waiting. One that has already got the
-    /// file is left to finish, and if it delivers an update no new attempt is queued.
-    private func restartBackgroundRefresh() async {
-        if let previous = backgroundRefresh {
-            previous.cancel()
-            if await previous.value == .updated { return }
-        }
-        let attempt = Task { await refreshInBackground() }
-        backgroundRefresh = attempt
-        _ = await attempt.value
-        if backgroundRefresh == attempt { backgroundRefresh = nil }
-    }
-
-    /// A quick check first. If the file hasn't changed, say so and keep polling iCloud
-    /// for a while longer, reporting only if it does turn up; giving up is silent.
-    private func refreshInBackground() async -> SongFileSync.RefreshResult {
-        let quick = await fileSync.refresh(song)
-        guard quick == .unchanged else { showSyncResult(quick); return quick }
-        showToast("The file hasn't changed. I'll keep trying in the background and let you know if it updates.")
-        let later = await fileSync.refresh(song, patience: .seconds(30))
-        if later == .updated { showSyncResult(later) }
-        return later
-    }
-
-    /// Failures get an alert; cancellations are silent; anything else is a passing toast.
-    private func showSyncResult(_ result: SongFileSync.RefreshResult) {
-        if result == .cancelled { return }
-        if case .failed = result { syncError = result.message; return }
-        showToast(result.message)
-    }
-
-    private func showToast(_ message: String) {
-        toast = message
-        Task {
-            try? await Task.sleep(for: .seconds(4))
-            if toast == message { toast = nil }
-        }
-    }
-
     private var linkDialogTitle: String {
         if let name = song.linkedFileName { return "Linked to \(name)" }
         return "Keep this song in a file you can edit on your Mac, for example in iCloud Drive."
@@ -252,20 +204,14 @@ struct PlayView: View {
     @ViewBuilder
     private var linkDialogButtons: some View {
         if isLinked {
-            Button("Reload from file") { Task { showSyncResult(await fileSync.refresh(song, patience: .seconds(12))) } }
+            Button("Reload from file") {
+                Task { fileLink.report(await fileSync.refresh(song, patience: .seconds(12))) }
+            }
             Button("Unlink", role: .destructive) { fileSync.unlink(song) }
         } else {
-            Button("Save as a new file…") { picker = .export(exportTempURL()) }
-            Button("Link an existing file…") { picker = .open }
+            Button("Save as a new file…") { fileLink.picker = fileLink.exportPicker(for: song) }
+            Button("Link an existing file…") { fileLink.picker = .open }
         }
-    }
-
-    /// Writes the current text to a temp file so the export picker can copy it to the chosen folder.
-    private func exportTempURL() -> URL {
-        let safeName = "\(song.artist) - \(song.title)".components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(safeName).chordpro")
-        try? song.chords.write(to: url, atomically: true, encoding: .utf8)
-        return url
     }
 
     // MARK: - Edit mode
