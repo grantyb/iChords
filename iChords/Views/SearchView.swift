@@ -3,263 +3,139 @@ import SwiftData
 
 struct SearchView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppState.self) private var appState
+    @Environment(\.dismiss) private var dismiss
+
     @Query(sort: \RecentSearch.searchedAt, order: .reverse)
     private var recentSearches: [RecentSearch]
 
-    @Environment(AppState.self) private var appState
-    @Environment(SongFileSync.self) private var fileSync
-    @State private var showFolderSync = false
-    @State private var importError: String?
     @State private var query = ""
     @State private var results: [SearchResult] = []
     @State private var loading = false
     @State private var searched = false
-    @State private var loadingResultId: String?
+    @State private var openingResultId: String?
+    @State private var showFolderSync = false
     @State private var navigateToSong: Song?
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            searchBar
-            sourcePicker
+        @Bindable var state = appState
+        NavigationStack {
             content
-        }
-        .background(Color(.systemBackground))
-        .navigationDestination(item: $navigateToSong) { song in
-            PlayView(song: song)
+                .navigationTitle("Add a song")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { toolbar }
+                .navigationDestination(item: $navigateToSong) { PlayView(song: $0) }
+                .searchable(text: $query, prompt: "Songs, artists…")
+                .searchScopes($state.searchSource) {
+                    ForEach(SongSource.allCases) { Text($0.label).tag($0) }
+                }
+                .onSubmit(of: .search) { search() }
+                .onChange(of: query) { if query.isEmpty { clearResults() } }
+                .onChange(of: appState.searchSource) { sourceChanged() }
         }
         .sheet(isPresented: $showFolderSync) { FolderSyncView() }
-        .alert("Couldn't open file", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
-            Button("OK") { importError = nil }
-        } message: {
-            Text(importError ?? "")
+        .onAppear { query = appState.searchQuery }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button("Sync a folder", systemImage: "icloud.and.arrow.down") { showFolderSync = true }
         }
-        .onAppear {
-            query = appState.searchQuery
-            if !query.trimmingCharacters(in: .whitespaces).isEmpty && results.isEmpty {
-                performSearch()
-            }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Done") { dismiss() }
         }
     }
 
-    @Environment(\.dismiss) private var dismiss
-
-    private var header: some View {
-        ZStack {
-            VStack(spacing: 4) {
-                Text("Chords")
-                    .font(.largeTitle.bold())
-                    .foregroundColor(Color.primary)
-                Text("Find chords. Play along.")
-                    .font(.subheadline)
-                    .foregroundColor(Color.secondary)
-            }
-
-            HStack {
-                Button {
-                    showFolderSync = true
-                } label: {
-                    Image(systemName: "icloud.and.arrow.down")
-                        .font(.body.weight(.semibold))
-                        .foregroundColor(Color.secondary)
-                        .padding(8)
-                        .background(Color(.secondarySystemBackground))
-                        .clipShape(Circle())
-                }
-                Spacer()
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundColor(Color.secondary)
-                        .padding(8)
-                        .background(Color(.secondarySystemBackground))
-                        .clipShape(Circle())
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
-    }
-
-    private var searchBar: some View {
-        HStack(spacing: 8) {
-            TextField("Search songs, artists...", text: $query)
-                .textFieldStyle(.plain)
-                .padding(.leading, 12)
-                .padding(.trailing, 32)
-                .padding(.vertical, 10)
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(10)
-                .foregroundColor(Color.primary)
-                .submitLabel(.search)
-                .onSubmit { performSearch() }
-                .autocorrectionDisabled()
-                .overlay(alignment: .trailing) { clearButton }
-
-            Button(action: performSearch) {
-                ZStack {
-                    Text("Search")
-                        .fontWeight(.semibold)
-                        .opacity(loading ? 0 : 1)
-                    if loading {
-                        ProgressView()
-                            .tint(.black)
-                            .scaleEffect(0.8)
-                    }
-                }
-                .foregroundColor(.black)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Theme.accent)
-                .cornerRadius(10)
-            }
-            .disabled(loading || query.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
-    }
-
-    @ViewBuilder
-    private var clearButton: some View {
-        if !query.isEmpty {
-            Button {
-                query = ""
-                results = []
-                searched = false
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(Color.secondary)
-                    .padding(.trailing, 10)
-                    .padding(.vertical, 8)
-            }
-            .accessibilityLabel("Clear search")
-        }
-    }
-
-    private var sourcePicker: some View {
-        @Bindable var state = appState
-        return Picker("Source", selection: $state.searchSource) {
-            ForEach(SongSource.allCases) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
-        .onChange(of: appState.searchSource) {
-            appState.save()
-            if searched { performSearch() }
-        }
-    }
+    // MARK: - Content
 
     @ViewBuilder
     private var content: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                if !searched && !recentSearches.isEmpty {
-                    recentSearchesSection
-                }
-
-                if searched && !loading && results.isEmpty {
-                    Text("No results found. Try a different search.")
-                        .foregroundColor(Color.secondary)
-                        .padding(.top, 40)
-                }
-
-                ForEach(results) { result in
-                    resultRow(result)
-                }
+        List {
+            if searched {
+                ForEach(results) { resultRow($0) }
+            } else {
+                recentSearchesSection
             }
-            .padding(.horizontal, 16)
+        }
+        .listStyle(.plain)
+        .overlay { status }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if loading && results.isEmpty {
+            ProgressView()
+        } else if searched && !loading && results.isEmpty {
+            ContentUnavailableView.search(text: query)
         }
     }
 
+    @ViewBuilder
     private var recentSearchesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("RECENT SEARCHES")
-                .font(.caption)
-                .foregroundColor(Color.secondary)
-                .tracking(0.5)
-
-            FlowLayout(spacing: 6) {
-                ForEach(Array(recentSearches.prefix(10))) { search in
-                    HStack(spacing: 0) {
-                        Button {
-                            query = search.query
-                            performSearch()
-                        } label: {
-                            Text(search.query)
-                                .font(.subheadline)
-                                .foregroundColor(Color.primary)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                        }
-                        Button {
-                            modelContext.delete(search)
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption2)
-                                .foregroundColor(Color.secondary)
-                                .padding(.trailing, 8)
-                                .padding(.vertical, 6)
+        if !recentSearches.isEmpty {
+            Section("Recent searches") {
+                ForEach(recentSearches.prefix(10)) { recent in
+                    Button(recent.query) {
+                        query = recent.query
+                        search()
+                    }
+                    .foregroundStyle(.primary)
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            modelContext.delete(recent)
                         }
                     }
-                    .background(Color(.secondarySystemBackground))
-                    .cornerRadius(20)
                 }
             }
         }
-        .padding(.bottom, 16)
     }
 
     private func resultRow(_ result: SearchResult) -> some View {
-        Button {
-            selectSong(result)
-        } label: {
+        Button { open(result) } label: {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(result.title)
-                        .fontWeight(.semibold)
-                        .foregroundColor(Color.primary)
-                        .lineLimit(1)
-                    Text(result.artist)
-                        .font(.subheadline)
-                        .foregroundColor(Color.secondary)
-                        .lineLimit(1)
+                    Text(result.title).fontWeight(.semibold).lineLimit(1)
+                    Text(result.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     if let detail = result.detail {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundColor(Color.secondary)
+                        Text(detail).font(.caption).foregroundStyle(.tertiary)
                     }
                 }
-
                 Spacer()
-
-                if loadingResultId == result.id {
-                    ProgressView()
-                        .tint(Theme.accent)
-                } else if result.hasChords {
-                    Text("CHORDS")
-                        .font(.system(size: 10, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundColor(Theme.accent)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Theme.accent.opacity(0.15))
-                        .cornerRadius(4)
-                }
+                resultAccessory(result)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 12)
-            .background(Color(.secondarySystemBackground))
-            .cornerRadius(10)
         }
-        .disabled(loadingResultId != nil)
-        .padding(.bottom, 6)
+        .foregroundStyle(.primary)
+        .disabled(openingResultId != nil)
     }
 
-    private func performSearch() {
+    @ViewBuilder
+    private func resultAccessory(_ result: SearchResult) -> some View {
+        if openingResultId == result.id {
+            ProgressView()
+        } else if result.hasChords {
+            Text("CHORDS")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .glassEffect(.regular.tint(Theme.accent.opacity(0.2)), in: .capsule)
+        }
+    }
+
+    // MARK: - Searching
+
+    private func clearResults() {
+        results = []
+        searched = false
+    }
+
+    private func sourceChanged() {
+        appState.save()
+        if searched { search() }
+    }
+
+    private func search() {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         query = trimmed
@@ -269,92 +145,44 @@ struct SearchView: View {
         searched = true
 
         Task {
-            do {
-                results = try await appState.searchSource.search(query: trimmed)
-                saveRecentSearch(trimmed)
-            } catch {
-                results = []
-            }
+            results = (try? await appState.searchSource.search(query: trimmed)) ?? []
+            if !results.isEmpty { saveRecentSearch(trimmed) }
             loading = false
         }
     }
 
-    private func saveRecentSearch(_ q: String) {
-        // Remove existing entry with same query
-        let existing = recentSearches.filter { $0.query.lowercased() == q.lowercased() }
-        for e in existing { modelContext.delete(e) }
-
-        let search = RecentSearch(query: q)
-        modelContext.insert(search)
-
-        // Trim to 10 most recent
-        let overflow = recentSearches.dropFirst(10)
-        for old in overflow { modelContext.delete(old) }
+    /// Keeps the ten most recent distinct queries, newest first.
+    private func saveRecentSearch(_ text: String) {
+        for duplicate in recentSearches.filter({ $0.query.lowercased() == text.lowercased() }) {
+            modelContext.delete(duplicate)
+        }
+        modelContext.insert(RecentSearch(query: text))
+        for old in recentSearches.dropFirst(10) { modelContext.delete(old) }
     }
 
-    private func selectSong(_ result: SearchResult) {
-        loadingResultId = result.id
-
+    private func open(_ result: SearchResult) {
+        openingResultId = result.id
         Task {
-            let sourceId = result.sourceId
-
-            // Check if song already exists
-            if let existing = Song.findBySource(result.source.rawValue, sourceId: sourceId, context: modelContext) {
-                existing.lastPlayedAt = Date()
-                navigateToSong = existing
-                loadingResultId = nil
-                return
-            }
-
-            // Fetch chords and artwork in parallel
-            async let chordsTask = result.fetchChords()
-            async let artworkTask = ITunesService.fetchArtworkUrl(artist: result.artist, title: result.title)
-
-            let chords = await chordsTask
-            let artworkUrl = await artworkTask
-            ImageCache.shared.prefetch(artworkUrl.flatMap(URL.init))
-
-            let artistSlug = Song.slugify(result.artist)
-            let baseTitleSlug = Song.slugify(result.title)
-            let titleSlug = Song.uniqueTitleSlug(artistSlug: artistSlug, baseSlug: baseTitleSlug, context: modelContext)
-
-            let song = Song(
-                source: result.source.rawValue,
-                sourceId: sourceId,
-                title: result.title,
-                artist: result.artist,
-                artistSlug: artistSlug,
-                titleSlug: titleSlug,
-                chords: chords,
-                artworkUrl: artworkUrl
-            )
-            song.lastPlayedAt = Date()
-
-            modelContext.insert(song)
-
-            // Create initial chord version
-            let version = ChordVersion(songId: song.id, text: chords)
-            modelContext.insert(version)
-
-            navigateToSong = song
-            loadingResultId = nil
+            navigateToSong = await SearchResultImporter(context: modelContext).song(for: result)
+            openingResultId = nil
         }
     }
 }
 
 // MARK: - Flow Layout
 
+/// Lays subviews out left to right, wrapping onto a new row when the next one
+/// would not fit.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let result = layout(proposal: proposal, subviews: subviews)
-        return result.size
+        layout(proposal: proposal, subviews: subviews).size
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let result = layout(proposal: proposal, subviews: subviews)
-        for (index, position) in result.positions.enumerated() {
+        let positions = layout(proposal: proposal, subviews: subviews).positions
+        for (index, position) in positions.enumerated() {
             subviews[index].place(
                 at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
                 proposal: .unspecified
