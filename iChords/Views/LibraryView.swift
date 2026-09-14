@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-enum SortOption: String, CaseIterable, Identifiable {
+enum SortOption: String, Codable, CaseIterable, Identifiable {
     case lastPlayedDesc = "Last played (newest)"
     case lastPlayedAsc = "Last played (oldest)"
     case mostPlayed = "Most played"
@@ -55,7 +55,6 @@ struct LibraryView: View {
         } label: {
             Label("Sort by", systemImage: "arrow.up.arrow.down")
         }
-        .onChange(of: appState.sortOption) { appState.save() }
     }
 
     private var favouritesToggle: some View {
@@ -65,7 +64,6 @@ struct LibraryView: View {
         }
         .toggleStyle(.button)
         .tint(appState.favouritesOnly ? Theme.favourite : nil)
-        .onChange(of: appState.favouritesOnly) { appState.save() }
     }
 }
 

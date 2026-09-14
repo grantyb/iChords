@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where a song's chords come from.
-enum SongSource: String, CaseIterable, Identifiable {
+enum SongSource: String, Codable, CaseIterable, Identifiable {
     case songsterr = "songsterr"
     case ultimateGuitar = "ultimate-guitar"
 

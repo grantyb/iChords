@@ -169,7 +169,6 @@ struct FolderSyncView: View {
     private func chooseFolder(_ url: URL) {
         guard let sync else { return }
         appState.chordsFolderBookmark = sync.choose(folder: url)
-        appState.save()
         Task { await sync.scan() }
     }
 

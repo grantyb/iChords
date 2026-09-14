@@ -131,7 +131,6 @@ struct SearchView: View {
     }
 
     private func sourceChanged() {
-        appState.save()
         if searched { search() }
     }
 
@@ -140,7 +139,6 @@ struct SearchView: View {
         guard !trimmed.isEmpty else { return }
         query = trimmed
         appState.searchQuery = trimmed
-        appState.save()
         loading = true
         searched = true
 

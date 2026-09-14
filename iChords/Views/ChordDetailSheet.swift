@@ -97,7 +97,6 @@ struct ChordDetailSheet: View {
             ForEach(ChordInstrument.allCases) { Text($0.rawValue).tag($0) }
         }
         .pickerStyle(.segmented)
-        .onChange(of: appState.chordInstrument) { appState.save() }
     }
 
     // MARK: - Diagrams

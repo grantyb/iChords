@@ -46,7 +46,6 @@ struct PlayView: View {
         }
         .onChange(of: scroller.offset) { _, offset in
             appState.activeSongScrollOffset = Double(offset)
-            appState.save()
         }
         .sheet(item: Bindable(editMode).editingLine) { line in
             lineEditor(for: line)
