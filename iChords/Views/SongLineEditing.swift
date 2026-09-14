@@ -64,7 +64,7 @@ struct InlineLineTextEditor: UIViewRepresentable {
         let tv = UITextView()
         tv.delegate = context.coordinator
         tv.font = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
-        tv.textColor = UIColor(Theme.text)
+        tv.textColor = UIColor.label
         tv.backgroundColor = .clear
         tv.autocorrectionType = .no
         tv.autocapitalizationType = .none
@@ -131,22 +131,22 @@ struct LineEditorModal: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                     }
-                    .background(Theme.surface)
-                    Rectangle().fill(Theme.surface2).frame(height: 1)
+                    .background(Color(.secondarySystemBackground))
+                    Rectangle().fill(Color(.tertiarySystemBackground)).frame(height: 1)
                 }
                 InlineLineTextEditor(text: $editText, bridge: bridge)
                     .padding(12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .background(Theme.bg)
+            .background(Color(.systemBackground))
             .navigationTitle("Edit Line")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Theme.surface, for: .navigationBar)
+            .toolbarBackground(Color(.secondarySystemBackground), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -158,6 +158,5 @@ struct LineEditorModal: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
     }
 }

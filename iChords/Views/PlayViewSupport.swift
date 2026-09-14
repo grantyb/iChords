@@ -34,14 +34,14 @@ struct TabLineView: View {
                     var p = Path()
                     p.move(to: CGPoint(x: x, y: midY))
                     p.addLine(to: CGPoint(x: CGFloat(j) * cw, y: midY))
-                    context.stroke(p, with: .color(Theme.textDim.opacity(0.5)), lineWidth: 0.75)
+                    context.stroke(p, with: .color(Color.secondary.opacity(0.5)), lineWidth: 0.75)
                     i = j
 
                 } else if c == "|" {
                     var p = Path()
                     p.move(to: CGPoint(x: x + cw / 2, y: 0))
                     p.addLine(to: CGPoint(x: x + cw / 2, y: size.height))
-                    context.stroke(p, with: .color(Theme.textDim.opacity(0.5)), lineWidth: 0.75)
+                    context.stroke(p, with: .color(Color.secondary.opacity(0.5)), lineWidth: 0.75)
                     i += 1
 
                 } else if c.isNumber {
@@ -53,9 +53,9 @@ struct TabLineView: View {
                     var p = Path()
                     p.move(to: CGPoint(x: x, y: midY))
                     p.addLine(to: CGPoint(x: x + numWidth, y: midY))
-                    context.stroke(p, with: .color(Theme.textDim.opacity(0.2)), lineWidth: 0.75)
+                    context.stroke(p, with: .color(Color.secondary.opacity(0.2)), lineWidth: 0.75)
 
-                    let numColor = Theme.text
+                    let numColor = Color.primary
                     let label = context.resolve(
                         Text(numStr)
                             .font(.system(size: 13, weight: .medium, design: .monospaced))
@@ -68,7 +68,7 @@ struct TabLineView: View {
                     let label = context.resolve(
                         Text(String(c))
                             .font(.system(size: 13, weight: .regular, design: .monospaced))
-                            .foregroundColor(Theme.textDim)
+                            .foregroundColor(Color.secondary)
                     )
                     context.draw(label, at: CGPoint(x: x + cw / 2, y: midY), anchor: .center)
                     i += 1
@@ -111,11 +111,11 @@ struct ToastView: View {
             if let text {
                 Text(text)
                     .font(.subheadline)
-                    .foregroundColor(Theme.text)
+                    .foregroundColor(Color.primary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(Theme.surface2, in: Capsule())
+                    .background(Color(.tertiarySystemBackground), in: Capsule())
                     .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
                     .padding(.horizontal, 24)
                     .transition(.move(edge: .bottom).combined(with: .opacity))

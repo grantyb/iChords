@@ -32,14 +32,13 @@ struct ChordDetailSheet: View {
                 diagram(chord)
             } else {
                 Text("Couldn't read the chord \"\(symbol)\".")
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
             }
             Spacer(minLength: 0)
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.bg)
-        .preferredColorScheme(.dark)
+        .background(Color(.systemBackground))
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -58,16 +57,16 @@ struct ChordDetailSheet: View {
                 if selection.chords.count > 1 {
                     Text("\(chordIndex + 1) of \(selection.chords.count)")
                         .font(.caption)
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                 }
             }
             Text(chord.noteNames.joined(separator: "  "))
                 .font(.system(.subheadline, design: .monospaced))
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
             if !chord.quality.isRecognised {
                 Text("Unfamiliar chord type; showing a plain triad.")
                     .font(.caption)
-                    .foregroundColor(Theme.sectionColor)
+                    .foregroundColor(Theme.section)
             }
         }
         .contentShape(Rectangle())
@@ -80,7 +79,7 @@ struct ChordDetailSheet: View {
             Button { show(index) } label: {
                 Image(systemName: icon)
                     .font(.title3.weight(.semibold))
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
                     .frame(width: 34, height: 40)
                     .contentShape(Rectangle())
             }
@@ -142,7 +141,7 @@ struct ChordDetailSheet: View {
                 if pages.count > 1 { Text("\(current.id + 1) of \(pages.count)  ‹ swipe ›") }
             }
             .font(.caption)
-            .foregroundColor(Theme.textDim)
+            .foregroundColor(Color.secondary)
         }
     }
 

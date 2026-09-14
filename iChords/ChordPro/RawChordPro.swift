@@ -143,7 +143,7 @@ enum RawChordPro {
 
     private static func lyricRun(_ text: String, size: CGFloat) -> AttributedString {
         var part = AttributedString(text)
-        part.foregroundColor = Theme.text
+        part.foregroundColor = Color.primary
         part.font = Font.system(size: size)
         return part
     }

@@ -35,6 +35,6 @@ struct ArtworkImage<Placeholder: View>: View {
 extension ArtworkImage where Placeholder == Color {
     /// The common case: a plain surface-coloured square while the art loads.
     init(url: URL?, contentMode: ContentMode = .fill) {
-        self.init(url: url, contentMode: contentMode) { Theme.surface2 }
+        self.init(url: url, contentMode: contentMode) { Color(.tertiarySystemBackground) }
     }
 }

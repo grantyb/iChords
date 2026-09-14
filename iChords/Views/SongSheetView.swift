@@ -34,12 +34,12 @@ struct SongSheetView: View {
             Text(text)
                 .font(.system(size: size - 3, design: .monospaced))
                 .italic()
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
                 .padding(.vertical, 1)
         case .section(let text):
             Text(text)
                 .font(.system(size: size, weight: .bold))
-                .foregroundColor(Theme.sectionColor)
+                .foregroundColor(Theme.section)
                 .padding(.top, 6)
                 .padding(.bottom, 1)
         case .text(let text):

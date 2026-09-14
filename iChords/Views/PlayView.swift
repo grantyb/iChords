@@ -35,13 +35,13 @@ struct PlayView: View {
                 }
             } else {
                 ProgressView("Loading...")
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
                     .frame(maxHeight: .infinity)
             }
         }
-        .background(Theme.bg)
+        .background(Color(.systemBackground))
         .toolbar { toolbarItems }
-        .toolbarBackground(Theme.surface, for: .navigationBar)
+        .toolbarBackground(Color(.secondarySystemBackground), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .onAppear {
             loadSong()
@@ -94,28 +94,28 @@ struct PlayView: View {
             VStack(spacing: 1) {
                 Text(song.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Theme.text)
+                    .foregroundColor(Color.primary)
                     .lineLimit(1)
                 Text(song.artist)
                     .font(.caption)
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
                     .lineLimit(1)
             }
         }
         ToolbarItemGroup(placement: .navigationBarTrailing) {
             Button { showLinkDialog = true } label: {
                 Image(systemName: isLinked ? "icloud.fill" : "icloud")
-                    .foregroundColor(isLinked ? Theme.accent : Theme.textDim)
+                    .foregroundColor(isLinked ? Theme.accent : Color.secondary)
             }
             Button {
                 toggleEditMode()
             } label: {
                 Image(systemName: isEditing ? "pencil.slash" : "pencil")
-                    .foregroundColor(isEditing ? Theme.accent : Theme.textDim)
+                    .foregroundColor(isEditing ? Theme.accent : Color.secondary)
             }
             Button { song.toggleFavourite() } label: {
                 Image(systemName: song.isFavourite ? "heart.fill" : "heart")
-                    .foregroundColor(song.isFavourite ? Theme.heartRed : Theme.textDim)
+                    .foregroundColor(song.isFavourite ? Theme.favourite : Color.secondary)
             }
         }
     }
@@ -144,8 +144,8 @@ struct PlayView: View {
         }
         .padding(.horizontal, 10)
         .padding(.top, 8)
-        .background { Theme.surface.ignoresSafeArea(edges: .bottom) }
-        .overlay(alignment: .top) { Rectangle().fill(Theme.surface2).frame(height: 1) }
+        .background { Color(.secondarySystemBackground).ignoresSafeArea(edges: .bottom) }
+        .overlay(alignment: .top) { Rectangle().fill(Color(.tertiarySystemBackground)).frame(height: 1) }
     }
 
     private var playButton: some View {
@@ -154,7 +154,7 @@ struct PlayView: View {
             if scroller.isPlaying { song.recordSession() }
         } label: {
             ZStack {
-                Circle().fill(scroller.isPlaying ? Theme.surface2 : Theme.accent)
+                Circle().fill(scroller.isPlaying ? Color(.tertiarySystemBackground) : Theme.accent)
                 Image(systemName: scroller.isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3)
                     .foregroundColor(scroller.isPlaying ? Theme.accent : .black)
@@ -168,9 +168,9 @@ struct PlayView: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
-                .foregroundColor(Theme.text)
+                .foregroundColor(Color.primary)
                 .frame(width: 44, height: 44)
-                .background(Circle().stroke(Theme.surface2, lineWidth: 1))
+                .background(Circle().stroke(Color(.tertiarySystemBackground), lineWidth: 1))
         }
         .keyboardShortcut(key, modifiers: [])
     }
@@ -179,7 +179,7 @@ struct PlayView: View {
         VStack(spacing: 0) {
             Text("\(Int(scroller.pointsPerSecond.rounded())) px/s")
                 .font(.system(.caption2, design: .monospaced))
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
             Slider(value: Bindable(scroller).pointsPerSecond,
                    in: AutoScrollController.minSpeed...AutoScrollController.maxSpeed)
                 .tint(Theme.accent)
@@ -200,7 +200,7 @@ struct PlayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .containerRelativeFrame(.vertical, alignment: .bottom) { length, _ in length * 0.5 }
         .background {
-            LinearGradient(colors: [Theme.bg.opacity(0.3), Theme.bg.opacity(0.85)],
+            LinearGradient(colors: [Color(.systemBackground).opacity(0.3), Color(.systemBackground).opacity(0.85)],
                            startPoint: .top, endPoint: .bottom)
         }
         .background { blurredArtwork }
@@ -412,7 +412,7 @@ struct PlayView: View {
                 .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
-        .background(Theme.bg)
+        .background(Color(.systemBackground))
         .scrollContentBackground(.hidden)
         .environment(\.editMode, .constant(.active))
     }
@@ -422,7 +422,7 @@ struct PlayView: View {
             editModeRowContent(line: line)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 8)
-            rowButton("trash", tint: Theme.textDim.opacity(0.7)) {
+            rowButton("trash", tint: Color.secondary.opacity(0.7)) {
                 editMode.delete(id: line.id)
                 saveEdits()
             }
@@ -452,10 +452,10 @@ struct PlayView: View {
             HStack(spacing: 6) {
                 Image(systemName: "return")
                     .font(.caption2)
-                    .foregroundColor(Theme.surface2)
+                    .foregroundColor(Color(.tertiarySystemBackground))
                 Text("blank line")
                     .font(.caption2)
-                    .foregroundColor(Theme.surface2)
+                    .foregroundColor(Color(.tertiarySystemBackground))
             }
             .padding(.vertical, 4)
         } else if RawChordPro.isTabGroup(line.text) {
@@ -468,13 +468,13 @@ struct PlayView: View {
         } else if RawChordPro.isSectionHeader(trimmed) {
             Text(editMode.sectionName(trimmed).uppercased())
                 .font(.system(.caption, design: .monospaced).bold())
-                .foregroundColor(Theme.sectionColor)
+                .foregroundColor(Theme.section)
                 .tracking(1)
                 .padding(.vertical, 4)
         } else if RawChordPro.isDirective(trimmed) {
             Text(trimmed)
                 .font(.system(.caption, design: .monospaced))
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
                 .italic()
                 .padding(.vertical, 2)
         } else {

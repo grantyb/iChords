@@ -27,7 +27,7 @@ struct LibraryView: View {
             }
             songList
         }
-        .background(Theme.bg)
+        .background(Color(.systemBackground))
         .onAppear { loadSongs() }
         .onChange(of: appState.sortOption) { loadSongs() }
         .onChange(of: appState.favouritesOnly) { loadSongs() }
@@ -58,7 +58,7 @@ struct LibraryView: View {
                     showSortMenu = false
                 } label: {
                     HStack {
-                        Text(option.rawValue).foregroundColor(Theme.text).lineLimit(1).fixedSize()
+                        Text(option.rawValue).foregroundColor(Color.primary).lineLimit(1).fixedSize()
                         Spacer(minLength: 24)
                         Image(systemName: "checkmark")
                             .foregroundColor(Theme.accent)
@@ -67,30 +67,30 @@ struct LibraryView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                 }
-                if option != SortOption.allCases.last { Divider().overlay(Theme.surface2) }
+                if option != SortOption.allCases.last { Divider().overlay(Color(.tertiarySystemBackground)) }
             }
         }
         .fixedSize()
         .presentationCompactAdaptation(.popover)
-        .presentationBackground(Theme.surface)
+        .presentationBackground(Color(.secondarySystemBackground))
     }
 
     private var sortLabel: some View {
         HStack(spacing: 4) {
             ZStack(alignment: .leading) {
                 ForEach(SortOption.allCases, id: \.self) { Text($0.rawValue).hidden() }
-                Text(appState.sortOption.rawValue).foregroundColor(Theme.text)
+                Text(appState.sortOption.rawValue).foregroundColor(Color.primary)
             }
             .font(.subheadline)
             Image(systemName: "chevron.down")
                 .font(.caption)
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Theme.surface)
+        .background(Color(.secondarySystemBackground))
         .cornerRadius(6)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.surface2, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(.tertiarySystemBackground), lineWidth: 1))
     }
 
     private var addButton: some View {
@@ -119,7 +119,7 @@ struct LibraryView: View {
                 .foregroundColor(Theme.accent)
             Text("Chords")
                 .font(.largeTitle.bold())
-                .foregroundColor(Theme.text)
+                .foregroundColor(Color.primary)
 
             Spacer()
 
@@ -142,7 +142,7 @@ struct LibraryView: View {
                     appState.save()
                 } label: {
                     Image(systemName: appState.favouritesOnly ? "heart.fill" : "heart")
-                        .foregroundColor(appState.favouritesOnly ? Theme.heartRed : Theme.textDim)
+                        .foregroundColor(appState.favouritesOnly ? Theme.favourite : Color.secondary)
                         .font(.title3)
                 }
             }
@@ -167,7 +167,7 @@ struct LibraryView: View {
 
                             Text("Your chord library is empty")
                                 .font(.headline)
-                                .foregroundColor(Theme.text)
+                                .foregroundColor(Color.primary)
                         }
                         .frame(maxWidth: .infinity)
 
@@ -196,7 +196,7 @@ struct LibraryView: View {
                 VStack {
                     Spacer()
                     Text("No favourites yet.")
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -238,11 +238,11 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(song.title)
                     .fontWeight(.semibold)
-                    .foregroundColor(Theme.text)
+                    .foregroundColor(Color.primary)
                     .lineLimit(1)
                 Text(song.artist)
                     .font(.subheadline)
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
                     .lineLimit(1)
             }
             .layoutPriority(1)
@@ -251,7 +251,7 @@ struct LibraryView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(Theme.surface)
+        .background(Color(.secondarySystemBackground))
         .cornerRadius(10)
     }
 
@@ -262,7 +262,7 @@ struct LibraryView: View {
         if let lastPlayed = song.lastPlayedAt {
             Text(formatTimeAgo(lastPlayed).replacingOccurrences(of: " ", with: "\n"))
                 .font(.caption2)
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
                 .multilineTextAlignment(.trailing)
                 .fixedSize()
         }
@@ -305,7 +305,7 @@ struct LibraryView: View {
         if song.isFavourite {
             Image(systemName: "heart.fill")
                 .font(.system(size: 22))
-                .foregroundColor(Theme.heartRed)
+                .foregroundColor(Theme.favourite)
                 .shadow(color: .black.opacity(0.5), radius: 1)
         } else {
             Circle().fill(.black.opacity(0.55))

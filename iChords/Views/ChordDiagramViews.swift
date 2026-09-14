@@ -38,18 +38,18 @@ struct GuitarChordDiagram: View {
         var path = Path()
         for s in 0..<6 { path.move(to: CGPoint(x: g.x(s), y: g.top)); path.addLine(to: CGPoint(x: g.x(s), y: g.top + g.height)) }
         for f in 0...fretCount { let y = g.top + CGFloat(f) * g.fretGap; path.move(to: CGPoint(x: g.left, y: y)); path.addLine(to: CGPoint(x: g.left + g.width, y: y)) }
-        context.stroke(path, with: .color(Theme.textDim), lineWidth: 1)
+        context.stroke(path, with: .color(Color.secondary), lineWidth: 1)
     }
 
     private func drawNut(_ context: GraphicsContext, _ g: Grid) {
         guard voicing.baseFret == 1 else { return }
         let nut = Path(CGRect(x: g.left - 1, y: g.top - 3, width: g.width + 2, height: 4))
-        context.fill(nut, with: .color(Theme.text))
+        context.fill(nut, with: .color(Color.primary))
     }
 
     private func drawStringMarkers(_ context: GraphicsContext, _ g: Grid) {
         for (s, fret) in voicing.frets.enumerated() where fret == nil || fret == 0 {
-            let label = Text(fret == nil ? "×" : "○").font(.system(size: 13, weight: .medium)).foregroundColor(Theme.textDim)
+            let label = Text(fret == nil ? "×" : "○").font(.system(size: 13, weight: .medium)).foregroundColor(Color.secondary)
             context.draw(context.resolve(label), at: CGPoint(x: g.x(s), y: g.top - 14), anchor: .center)
         }
     }
@@ -86,7 +86,7 @@ struct GuitarChordDiagram: View {
 
     private func drawBaseFretLabel(_ context: GraphicsContext, _ g: Grid) {
         guard voicing.baseFret > 1 else { return }
-        let label = Text("\(voicing.baseFret)fr").font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.textDim)
+        let label = Text("\(voicing.baseFret)fr").font(.system(size: 11, weight: .semibold)).foregroundColor(Color.secondary)
         context.draw(context.resolve(label), at: CGPoint(x: g.left - 6, y: g.y(fretRow: 1)), anchor: .trailing)
     }
 }
@@ -219,14 +219,14 @@ struct PianoChordDiagram: View {
 
     private func keyColor(_ key: Int, base: Color) -> Color {
         guard isSounding(key) else { return base }
-        return isRoot(key) ? Theme.sectionColor : Theme.accent
+        return isRoot(key) ? Theme.section : Theme.accent
     }
 
     private func drawWhiteKeys(_ context: GraphicsContext, size: CGSize, keyWidth: CGFloat) {
         for i in 0..<14 {
             let key = (i / 7) * 12 + whiteOffsets[i % 7]
             let rect = CGRect(x: CGFloat(i) * keyWidth, y: 0, width: keyWidth, height: size.height).insetBy(dx: 0.75, dy: 0)
-            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(keyColor(key, base: Theme.text)))
+            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(keyColor(key, base: Color.primary)))
             if isSounding(key) { drawNoteName(context, key, at: CGPoint(x: rect.midX, y: size.height - 12)) }
         }
     }
@@ -238,7 +238,7 @@ struct PianoChordDiagram: View {
                 let key = octave * 12 + blackOffsets[k]
                 let x = (CGFloat(octave * 7 + whiteIndex) + 0.65) * keyWidth
                 let rect = CGRect(x: x, y: 0, width: keyWidth * 0.7, height: size.height * 0.62)
-                context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(keyColor(key, base: Theme.bg)))
+                context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(keyColor(key, base: Color(.systemBackground))))
                 if isSounding(key) { drawNoteName(context, key, at: CGPoint(x: rect.midX, y: rect.maxY - 10)) }
             }
         }

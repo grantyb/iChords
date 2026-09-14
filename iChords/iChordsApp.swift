@@ -22,7 +22,6 @@ struct iChordsApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .preferredColorScheme(.dark)
                 .environment(appState)
                 .environment(fileSync)
                 .onAppear { fileSync.start(context: modelContainer.mainContext) }

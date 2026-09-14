@@ -24,7 +24,7 @@ struct SearchView: View {
             sourcePicker
             content
         }
-        .background(Theme.bg)
+        .background(Color(.systemBackground))
         .navigationDestination(item: $navigateToSong) { song in
             PlayView(song: song)
         }
@@ -49,10 +49,10 @@ struct SearchView: View {
             VStack(spacing: 4) {
                 Text("Chords")
                     .font(.largeTitle.bold())
-                    .foregroundColor(Theme.text)
+                    .foregroundColor(Color.primary)
                 Text("Find chords. Play along.")
                     .font(.subheadline)
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
             }
 
             HStack {
@@ -61,9 +61,9 @@ struct SearchView: View {
                 } label: {
                     Image(systemName: "icloud.and.arrow.down")
                         .font(.body.weight(.semibold))
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                         .padding(8)
-                        .background(Theme.surface)
+                        .background(Color(.secondarySystemBackground))
                         .clipShape(Circle())
                 }
                 Spacer()
@@ -72,9 +72,9 @@ struct SearchView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                         .padding(8)
-                        .background(Theme.surface)
+                        .background(Color(.secondarySystemBackground))
                         .clipShape(Circle())
                 }
             }
@@ -91,9 +91,9 @@ struct SearchView: View {
                 .padding(.leading, 12)
                 .padding(.trailing, 32)
                 .padding(.vertical, 10)
-                .background(Theme.surface)
+                .background(Color(.secondarySystemBackground))
                 .cornerRadius(10)
-                .foregroundColor(Theme.text)
+                .foregroundColor(Color.primary)
                 .submitLabel(.search)
                 .onSubmit { performSearch() }
                 .autocorrectionDisabled()
@@ -131,7 +131,7 @@ struct SearchView: View {
                 searched = false
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(Theme.textDim)
+                    .foregroundColor(Color.secondary)
                     .padding(.trailing, 10)
                     .padding(.vertical, 8)
             }
@@ -163,7 +163,7 @@ struct SearchView: View {
 
                 if searched && !loading && results.isEmpty {
                     Text("No results found. Try a different search.")
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                         .padding(.top, 40)
                 }
 
@@ -179,7 +179,7 @@ struct SearchView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("RECENT SEARCHES")
                 .font(.caption)
-                .foregroundColor(Theme.textDim)
+                .foregroundColor(Color.secondary)
                 .tracking(0.5)
 
             FlowLayout(spacing: 6) {
@@ -191,7 +191,7 @@ struct SearchView: View {
                         } label: {
                             Text(search.query)
                                 .font(.subheadline)
-                                .foregroundColor(Theme.text)
+                                .foregroundColor(Color.primary)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                         }
@@ -200,12 +200,12 @@ struct SearchView: View {
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.caption2)
-                                .foregroundColor(Theme.textDim)
+                                .foregroundColor(Color.secondary)
                                 .padding(.trailing, 8)
                                 .padding(.vertical, 6)
                         }
                     }
-                    .background(Theme.surface)
+                    .background(Color(.secondarySystemBackground))
                     .cornerRadius(20)
                 }
             }
@@ -221,16 +221,16 @@ struct SearchView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(result.title)
                         .fontWeight(.semibold)
-                        .foregroundColor(Theme.text)
+                        .foregroundColor(Color.primary)
                         .lineLimit(1)
                     Text(result.artist)
                         .font(.subheadline)
-                        .foregroundColor(Theme.textDim)
+                        .foregroundColor(Color.secondary)
                         .lineLimit(1)
                     if let detail = result.detail {
                         Text(detail)
                             .font(.caption)
-                            .foregroundColor(Theme.textDim)
+                            .foregroundColor(Color.secondary)
                     }
                 }
 
@@ -246,13 +246,13 @@ struct SearchView: View {
                         .foregroundColor(Theme.accent)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Theme.chordBg)
+                        .background(Theme.accent.opacity(0.15))
                         .cornerRadius(4)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
-            .background(Theme.surface)
+            .background(Color(.secondarySystemBackground))
             .cornerRadius(10)
         }
         .disabled(loadingResultId != nil)

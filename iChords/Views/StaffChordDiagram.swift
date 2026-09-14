@@ -66,14 +66,14 @@ struct StaffChordDiagram: View {
             path.move(to: CGPoint(x: s.left, y: s.y(position)))
             path.addLine(to: CGPoint(x: s.left + s.width, y: s.y(position)))
         }
-        context.stroke(path, with: .color(Theme.textDim), lineWidth: 1)
+        context.stroke(path, with: .color(Color.secondary), lineWidth: 1)
     }
 
     /// The treble clef glyph, sized so it spans the staff and curls below it.
     private func drawClef(_ context: GraphicsContext, _ s: Staff) {
         let label = Text(verbatim: "\u{1D11E}")
             .font(.system(size: s.spacing * 7.4))
-            .foregroundColor(Theme.text)
+            .foregroundColor(Color.primary)
         context.draw(context.resolve(label), at: CGPoint(x: s.left + s.spacing * 1.6, y: s.y(34)), anchor: .center)
     }
 
@@ -102,7 +102,7 @@ struct StaffChordDiagram: View {
         layer.translateBy(x: center.x, y: center.y)
         layer.rotate(by: .degrees(-18))
         let rect = CGRect(x: -spacing * 0.72, y: -spacing * 0.45, width: spacing * 1.44, height: spacing * 0.9)
-        layer.stroke(Path(ellipseIn: rect), with: .color(Theme.text), lineWidth: spacing * 0.3)
+        layer.stroke(Path(ellipseIn: rect), with: .color(Color.primary), lineWidth: spacing * 0.3)
     }
 
     private func drawAccidental(_ context: GraphicsContext, _ symbol: String, at center: CGPoint, spacing: CGFloat, shifted: Bool) {
@@ -120,7 +120,7 @@ struct StaffChordDiagram: View {
             path.move(to: CGPoint(x: center.x - s.spacing, y: s.y(line)))
             path.addLine(to: CGPoint(x: center.x + s.spacing, y: s.y(line)))
         }
-        context.stroke(path, with: .color(Theme.textDim), lineWidth: 1)
+        context.stroke(path, with: .color(Color.secondary), lineWidth: 1)
     }
 
     private func ledgerPositions(for position: Int) -> [Int] {
