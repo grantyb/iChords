@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The chord sheet's header: cover art, titles and the song's chords. It fills the
-/// top half of the sheet so the first lines of the song sit mid-screen when playback
-/// starts, rather than scrolling straight off the top.
+/// The chord sheet's header: the sleeve at full width, dissolving into the page over
+/// its lower third, with the song's names and chords sitting in the quiet the fade
+/// leaves behind. Nothing is laid over the artwork, so the type takes ordinary label
+/// colours and the header reads the same in either appearance.
 struct SongHeroHeader: View {
     let song: Song
     let parsed: ParsedSong
@@ -11,35 +12,49 @@ struct SongHeroHeader: View {
     let onArtworkTap: (ArtworkPresentation) -> Void
     let onEditDetails: () -> Void
 
+    /// How far the names hang below the sleeve. The header is this plus the sleeve,
+    /// which is as wide as the screen and square — about 54% of a 6.3" phone.
+    private static let namesDrop: CGFloat = 68
+
     private var artworkUrl: URL? { song.artworkUrl.flatMap(URL.init) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Spacer(minLength: 0)
-            artwork
-            titles
-            chordPalette
+        ZStack(alignment: .bottomLeading) {
+            cover.padding(.bottom, Self.namesDrop)
+            names
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .containerRelativeFrame(.vertical, alignment: .bottom) { height, _ in height / 2 }
-        .background(alignment: .center) { backdrop }
-        .clipShape(.rect(bottomLeadingRadius: 12, bottomTrailingRadius: 12))
         .padding(.bottom, 8)
     }
 
+    // MARK: - Cover
+
     @ViewBuilder
-    private var artwork: some View {
+    private var cover: some View {
         if let artworkUrl {
-            ArtworkImage(url: artworkUrl)
-                .frame(width: 120, height: 120)
-                .clipShape(.rect(cornerRadius: 14))
-                .shadow(radius: 10)
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { ArtworkImage(url: artworkUrl) }
+                .clipped()
+                .mask { dissolve }
                 .overlay { artworkTapTarget(artworkUrl) }
         }
     }
 
-    /// Measures the thumbnail's screen frame at the moment of the tap so the viewer
+    /// Opaque down to a little past half, then away to nothing, so the sleeve's lower
+    /// edge never draws a line across the screen.
+    private var dissolve: LinearGradient {
+        LinearGradient(
+            stops: [
+                .init(color: .black, location: 0),
+                .init(color: .black, location: 0.55),
+                .init(color: .black.opacity(0), location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    /// Measures the sleeve's screen frame at the moment of the tap so the viewer
     /// zooms out of exactly where it is.
     private func artworkTapTarget(_ url: URL) -> some View {
         GeometryReader { proxy in
@@ -47,6 +62,17 @@ struct SongHeroHeader: View {
                 onArtworkTap(ArtworkPresentation(url: url, sourceFrame: proxy.frame(in: .global)))
             }
         }
+    }
+
+    // MARK: - Names
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            titles
+            chordPalette
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Either name opens the rename alert.
@@ -68,7 +94,6 @@ struct SongHeroHeader: View {
         }
         .buttonStyle(.plain)
         .multilineTextAlignment(.leading)
-        .foregroundStyle(.white)
     }
 
     @ViewBuilder
@@ -79,21 +104,6 @@ struct SongHeroHeader: View {
                     ChordChip(symbol: chord) { onChordTap(chord) }
                 }
             }
-        }
-    }
-
-    /// The cover art, blurred and darkened, so the titles have something to sit on.
-    @ViewBuilder
-    private var backdrop: some View {
-        if let artworkUrl {
-            ArtworkImage(url: artworkUrl) { Color.clear }
-                .scaleEffect(1.2)
-                .blur(radius: 30)
-                .overlay {
-                    LinearGradient(colors: [.black.opacity(0.45), .black.opacity(0.85)],
-                                   startPoint: .top, endPoint: .bottom)
-                }
-                .clipped()
         }
     }
 }
