@@ -80,7 +80,7 @@ struct SongHeroHeader: View {
                 .scaleEffect(1.2)
                 .blur(radius: 30)
                 .overlay {
-                    LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.75)],
+                    LinearGradient(colors: [.black.opacity(0.45), .black.opacity(0.85)],
                                    startPoint: .top, endPoint: .bottom)
                 }
                 .clipped()

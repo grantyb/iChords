@@ -64,7 +64,7 @@ struct LibraryView: View {
             Label("Favourites only", systemImage: appState.favouritesOnly ? "heart.fill" : "heart")
         }
         .toggleStyle(.button)
-        .tint(Theme.favourite)
+        .tint(appState.favouritesOnly ? Theme.favourite : nil)
         .onChange(of: appState.favouritesOnly) { appState.save() }
     }
 }

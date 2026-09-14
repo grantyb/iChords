@@ -24,6 +24,7 @@ struct PlayView: View {
         .navigationTitle(song.title)
         .navigationSubtitle(song.artist)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar { toolbarItems }
         .safeAreaBar(edge: .bottom) { if !isEditing { transportBar } }
         .onAppear {
@@ -120,11 +121,11 @@ struct PlayView: View {
     // MARK: - Transport
 
     private var transportBar: some View {
-        HStack(spacing: 12) {
-            playButton
-            speedButton("minus", key: "-") { scroller.bumpSpeed(-AutoScrollController.speedStep) }
-            speedSlider
-            speedButton("plus", key: "=") { scroller.bumpSpeed(AutoScrollController.speedStep) }
+        GlassEffectContainer(spacing: 12) {
+            HStack(spacing: 12) {
+                playButton
+                speedControls
+            }
         }
         .padding(.horizontal, 16)
     }
@@ -145,11 +146,25 @@ struct PlayView: View {
         .keyboardShortcut(.space, modifiers: [])
     }
 
+    /// Speed sits in one glass capsule: nudge either way, or drag straight to a rate.
+    private var speedControls: some View {
+        HStack(spacing: 4) {
+            speedButton("minus", key: "-") { scroller.bumpSpeed(-AutoScrollController.speedStep) }
+            speedSlider
+            speedButton("plus", key: "=") { scroller.bumpSpeed(AutoScrollController.speedStep) }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: .capsule)
+    }
+
     private func speedButton(_ systemImage: String, key: KeyEquivalent, action: @escaping () -> Void) -> some View {
         Button(systemImage == "plus" ? "Faster" : "Slower", systemImage: systemImage, action: action)
             .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
+            .font(.body.weight(.semibold))
+            .buttonStyle(.plain)
+            .frame(width: 36, height: 36)
+            .contentShape(.circle)
             .keyboardShortcut(key, modifiers: [])
     }
 
