@@ -25,24 +25,12 @@ struct PlayView: View {
     @State private var editMode = EditModeController()
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let parsed = parsedSong {
-                if isEditing {
-                    editModeContent(parsed)
-                } else {
-                    sheet(parsed)
-                    controls
-                }
-            } else {
-                ProgressView("Loading...")
-                    .foregroundColor(Color.secondary)
-                    .frame(maxHeight: .infinity)
-            }
-        }
-        .background(Color(.systemBackground))
+        content
+        .navigationTitle(song.title)
+        .navigationSubtitle(song.artist)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarItems }
-        .toolbarBackground(Color(.secondarySystemBackground), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .safeAreaBar(edge: .bottom) { if !isEditing { transportBar } }
         .onAppear {
             loadSong()
             Task { await fileSync.refresh(song) }
@@ -88,35 +76,34 @@ struct PlayView: View {
         }
     }
 
+    @ViewBuilder
+    private var content: some View {
+        if let parsed = parsedSong {
+            if isEditing {
+                editModeContent(parsed)
+            } else {
+                sheet(parsed)
+            }
+        } else {
+            ProgressView().frame(maxHeight: .infinity)
+        }
+    }
+
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            VStack(spacing: 1) {
-                Text(song.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(Color.primary)
-                    .lineLimit(1)
-                Text(song.artist)
-                    .font(.caption)
-                    .foregroundColor(Color.secondary)
-                    .lineLimit(1)
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button("Linked file", systemImage: isLinked ? "icloud.fill" : "icloud") {
+                showLinkDialog = true
             }
-        }
-        ToolbarItemGroup(placement: .navigationBarTrailing) {
-            Button { showLinkDialog = true } label: {
-                Image(systemName: isLinked ? "icloud.fill" : "icloud")
-                    .foregroundColor(isLinked ? Theme.accent : Color.secondary)
+            Toggle(isOn: Binding(get: { isEditing }, set: { _ in toggleEditMode() })) {
+                Label("Edit", systemImage: "pencil")
             }
-            Button {
-                toggleEditMode()
-            } label: {
-                Image(systemName: isEditing ? "pencil.slash" : "pencil")
-                    .foregroundColor(isEditing ? Theme.accent : Color.secondary)
+            .toggleStyle(.button)
+            Toggle(isOn: Binding(get: { song.isFavourite }, set: { _ in song.toggleFavourite() })) {
+                Label("Favourite", systemImage: song.isFavourite ? "heart.fill" : "heart")
             }
-            Button { song.toggleFavourite() } label: {
-                Image(systemName: song.isFavourite ? "heart.fill" : "heart")
-                    .foregroundColor(song.isFavourite ? Theme.favourite : Color.secondary)
-            }
+            .toggleStyle(.button)
+            .tint(Theme.favourite)
         }
     }
 
@@ -133,19 +120,16 @@ struct PlayView: View {
         }
     }
 
-    // MARK: - Controls
+    // MARK: - Transport
 
-    private var controls: some View {
-        HStack(spacing: 8) {
+    private var transportBar: some View {
+        HStack(spacing: 12) {
             playButton
             speedButton("minus", key: "-") { scroller.bumpSpeed(-AutoScrollController.speedStep) }
             speedSlider
             speedButton("plus", key: "=") { scroller.bumpSpeed(AutoScrollController.speedStep) }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .background { Color(.secondarySystemBackground).ignoresSafeArea(edges: .bottom) }
-        .overlay(alignment: .top) { Rectangle().fill(Color(.tertiarySystemBackground)).frame(height: 1) }
+        .padding(.horizontal, 16)
     }
 
     private var playButton: some View {
@@ -153,36 +137,33 @@ struct PlayView: View {
             scroller.togglePlay()
             if scroller.isPlaying { song.recordSession() }
         } label: {
-            ZStack {
-                Circle().fill(scroller.isPlaying ? Color(.tertiarySystemBackground) : Theme.accent)
-                Image(systemName: scroller.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3)
-                    .foregroundColor(scroller.isPlaying ? Theme.accent : .black)
-            }
-            .frame(width: 52, height: 52)
+            Label(scroller.isPlaying ? "Pause" : "Play",
+                  systemImage: scroller.isPlaying ? "pause.fill" : "play.fill")
+                .labelStyle(.iconOnly)
+                .font(.title3)
         }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
         .keyboardShortcut(.space, modifiers: [])
     }
 
     private func speedButton(_ systemImage: String, key: KeyEquivalent, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.body.weight(.semibold))
-                .foregroundColor(Color.primary)
-                .frame(width: 44, height: 44)
-                .background(Circle().stroke(Color(.tertiarySystemBackground), lineWidth: 1))
-        }
-        .keyboardShortcut(key, modifiers: [])
+        Button(systemImage == "plus" ? "Faster" : "Slower", systemImage: systemImage, action: action)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .keyboardShortcut(key, modifiers: [])
     }
 
     private var speedSlider: some View {
         VStack(spacing: 0) {
             Text("\(Int(scroller.pointsPerSecond.rounded())) px/s")
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundColor(Color.secondary)
+                .font(.caption2)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
             Slider(value: Bindable(scroller).pointsPerSecond,
                    in: AutoScrollController.minSpeed...AutoScrollController.maxSpeed)
-                .tint(Theme.accent)
         }
     }
 
