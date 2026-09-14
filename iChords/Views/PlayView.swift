@@ -161,14 +161,18 @@ struct PlayView: View {
         .glassEffect(.regular, in: .capsule)
     }
 
+    /// The tap target has to be built into the label: a frame put around a plain-styled
+    /// button leaves its hit region the size of the glyph, which is a few points across.
     private func speedButton(_ systemImage: String, key: KeyEquivalent, action: @escaping () -> Void) -> some View {
-        Button(systemImage == "plus" ? "Faster" : "Slower", systemImage: systemImage, action: action)
-            .labelStyle(.iconOnly)
-            .font(.body.weight(.semibold))
-            .buttonStyle(.plain)
-            .frame(width: 36, height: 36)
-            .contentShape(.circle)
-            .keyboardShortcut(key, modifiers: [])
+        Button(action: action) {
+            Label(systemImage == "plus" ? "Faster" : "Slower", systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(key, modifiers: [])
     }
 
     private var speedSlider: some View {
