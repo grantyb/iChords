@@ -12,7 +12,6 @@
 		07DE8FDC9BEF56A3FC6C9273 /* ArtworkImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84C93599C14753A0E235F5FB /* ArtworkImage.swift */; };
 		0DE92219DCE53A382300245D /* SearchResultImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677BB61BECE71C55188ACF23 /* SearchResultImporter.swift */; };
 		19F99CDDA4008E62CF6AF026 /* SongFileLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666EC5D9D3196DAE21374CBF /* SongFileLink.swift */; };
-		2433DA7901C4CBF58CD50BB7 /* ArtworkViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA2CCEE6C594DD5EF3D5BD /* ArtworkViewer.swift */; };
 		2D077CD304D6690DF682382B /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AD3ECD9877DAEC078B026 /* Song.swift */; };
 		2E1ED920E80489995F31359D /* AutoScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8631EEE208615165FDDEB5E3 /* AutoScrollView.swift */; };
 		334858409AD7F2D441D6540A /* AutoScrollController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A40D7EC2D60D9E378F6377 /* AutoScrollController.swift */; };
@@ -92,7 +91,6 @@
 		9EEA02D757F5FACB71305234 /* ChordDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDetailSheet.swift; sourceTree = "<group>"; };
 		A6A40D7EC2D60D9E378F6377 /* AutoScrollController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoScrollController.swift; sourceTree = "<group>"; };
 		B5D423FBCE9DB2E5CB57958F /* PlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayView.swift; sourceTree = "<group>"; };
-		BADA2CCEE6C594DD5EF3D5BD /* ArtworkViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkViewer.swift; sourceTree = "<group>"; };
 		CCB3CE057A5C54342F861099 /* ChordDiagramViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDiagramViews.swift; sourceTree = "<group>"; };
 		D3F8D78D9FFF7EC909B21448 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D5D10AAA0A55A316AE1CECC9 /* UltimateGuitarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UltimateGuitarService.swift; sourceTree = "<group>"; };
@@ -214,7 +212,6 @@
 			isa = PBXGroup;
 			children = (
 				84C93599C14753A0E235F5FB /* ArtworkImage.swift */,
-				BADA2CCEE6C594DD5EF3D5BD /* ArtworkViewer.swift */,
 				9EEA02D757F5FACB71305234 /* ChordDetailSheet.swift */,
 				CCB3CE057A5C54342F861099 /* ChordDiagramViews.swift */,
 				537F44CC54E7047AB0D44869 /* DocumentPicker.swift */,
@@ -307,7 +304,6 @@
 			files = (
 				ABD28B798A08461B55C2ECDB /* AppState.swift in Sources */,
 				07DE8FDC9BEF56A3FC6C9273 /* ArtworkImage.swift in Sources */,
-				2433DA7901C4CBF58CD50BB7 /* ArtworkViewer.swift in Sources */,
 				334858409AD7F2D441D6540A /* AutoScrollController.swift in Sources */,
 				2E1ED920E80489995F31359D /* AutoScrollView.swift in Sources */,
 				6CA164A622FAC5E3E323AA00 /* Chord.swift in Sources */,

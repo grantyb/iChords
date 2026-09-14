@@ -9,7 +9,6 @@ struct SongHeroHeader: View {
     let parsed: ParsedSong
     let chords: [String]
     let onChordTap: (String) -> Void
-    let onArtworkTap: (ArtworkPresentation) -> Void
     let onEditDetails: () -> Void
 
     /// How far the names hang below the sleeve. The header is this plus the sleeve,
@@ -36,7 +35,6 @@ struct SongHeroHeader: View {
                 .overlay { ArtworkImage(url: artworkUrl) }
                 .clipped()
                 .mask { dissolve }
-                .overlay { artworkTapTarget(artworkUrl) }
         }
     }
 
@@ -52,16 +50,6 @@ struct SongHeroHeader: View {
             startPoint: .top,
             endPoint: .bottom
         )
-    }
-
-    /// Measures the sleeve's screen frame at the moment of the tap so the viewer
-    /// zooms out of exactly where it is.
-    private func artworkTapTarget(_ url: URL) -> some View {
-        GeometryReader { proxy in
-            Color.clear.contentShape(.rect).onTapGesture {
-                onArtworkTap(ArtworkPresentation(url: url, sourceFrame: proxy.frame(in: .global)))
-            }
-        }
     }
 
     // MARK: - Names

@@ -11,7 +11,6 @@ struct PlayView: View {
     @State private var sheetLines: [SheetLine] = []
     @State private var scroller = AutoScrollController()
     @State private var selectedChord: ChordSelection?
-    @State private var artworkPresentation: ArtworkPresentation?
     @State private var rename = SongRenameDraft()
 
     @State private var fileLink = SongFileLink()
@@ -54,7 +53,6 @@ struct PlayView: View {
         .sheet(item: $selectedChord) { selection in
             ChordDetailSheet(selection: selection)
         }
-        .fullScreenCover(item: $artworkPresentation) { ArtworkViewer(presentation: $0) }
         .alert("Song details", isPresented: Bindable(rename).isPresented) {
             renameFields
         } message: {
@@ -194,9 +192,6 @@ struct PlayView: View {
             parsed: parsed,
             chords: ChordProParser.uniqueChords(in: parsed),
             onChordTap: { selectChord($0, in: parsed) },
-            onArtworkTap: { presentation in
-                withTransaction(.instant) { artworkPresentation = presentation }
-            },
             onEditDetails: { rename.begin(with: song) }
         )
     }
