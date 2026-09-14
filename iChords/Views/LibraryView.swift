@@ -72,10 +72,14 @@ struct LibraryView: View {
 private struct SongList: View {
     @Environment(SongFileSync.self) private var fileSync
     @Query private var songs: [Song]
+    private let sort: SortOption
     private let favouritesOnly: Bool
     private let onAdd: () -> Void
 
+    private var leads: SongRow.Lead { sort == .artist ? .artist : .title }
+
     init(sort: SortOption, favouritesOnly: Bool, onAdd: @escaping () -> Void) {
+        self.sort = sort
         self.favouritesOnly = favouritesOnly
         self.onAdd = onAdd
         _songs = Query(
@@ -87,7 +91,7 @@ private struct SongList: View {
     var body: some View {
         List {
             ForEach(songs) { song in
-                NavigationLink(value: song.id) { SongRow(song: song) }
+                NavigationLink(value: song.id) { SongRow(song: song, leads: leads) }
                     .swipeActions(edge: .leading) { favouriteButton(song) }
                     .swipeActions(edge: .trailing) { deleteButton(song) }
             }
@@ -130,16 +134,28 @@ private struct SongList: View {
 }
 
 private struct SongRow: View {
+    /// Which of the two names the row is being read down, so sorting by artist puts
+    /// the artist where the eye is already scanning.
+    enum Lead { case title, artist }
+
     let song: Song
+    let leads: Lead
+
+    private var names: (lead: String, follow: String) {
+        switch leads {
+        case .title: (song.title, song.artist)
+        case .artist: (song.artist, song.title)
+        }
+    }
 
     var body: some View {
         HStack(spacing: 12) {
             artwork
             VStack(alignment: .leading, spacing: 2) {
-                Text(song.title)
+                Text(names.lead)
                     .fontWeight(.semibold)
                     .lineLimit(1)
-                Text(song.artist)
+                Text(names.follow)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
