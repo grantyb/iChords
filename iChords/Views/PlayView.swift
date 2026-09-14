@@ -22,8 +22,6 @@ struct PlayView: View {
 
     var body: some View {
         content
-        .navigationTitle(song.title)
-        .navigationSubtitle(song.artist)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar { toolbarItems }
