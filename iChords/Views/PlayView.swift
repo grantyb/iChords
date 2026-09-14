@@ -167,98 +167,22 @@ struct PlayView: View {
         }
     }
 
-    /// Fills the top half of the sheet so the first lines sit mid-screen when playback
-    /// starts, rather than scrolling straight off the top.
     private func heroSection(_ parsed: ParsedSong) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Spacer(minLength: 0)
-            artwork(size: 120, cornerRadius: 14)
-                .overlay { artworkTapTarget }
-            heroTitles(parsed)
-            chordPalette(ChordProParser.uniqueChords(in: parsed))
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .containerRelativeFrame(.vertical, alignment: .bottom) { length, _ in length * 0.5 }
-        .background {
-            LinearGradient(colors: [Color(.systemBackground).opacity(0.3), Color(.systemBackground).opacity(0.85)],
-                           startPoint: .top, endPoint: .bottom)
-        }
-        .background { blurredArtwork }
-        .clipped()
-        .cornerRadius(10, corners: [.bottomLeft, .bottomRight])
-        .padding(.bottom, 8)
-    }
-
-    /// Measures the thumbnail's screen frame at the moment of the tap so the viewer
-    /// zooms out of exactly where it is.
-    private var artworkTapTarget: some View {
-        GeometryReader { proxy in
-            Color.clear.contentShape(Rectangle()).onTapGesture {
-                guard let url = song.artworkUrl.flatMap(URL.init) else { return }
-                let presentation = ArtworkPresentation(url: url, sourceFrame: proxy.frame(in: .global))
-                withTransaction(Transaction.instant) { artworkPresentation = presentation }
+        SongHeroHeader(
+            song: song,
+            parsed: parsed,
+            chords: ChordProParser.uniqueChords(in: parsed),
+            onChordTap: { selectChord($0, in: parsed) },
+            onArtworkTap: { presentation in
+                withTransaction(.instant) { artworkPresentation = presentation }
             }
-        }
-    }
-
-    private func heroTitles(_ parsed: ParsedSong) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(parsed.title ?? song.title)
-                .font(.title2.bold())
-                .foregroundColor(.white)
-                .lineLimit(2)
-            Text(parsed.artist ?? song.artist)
-                .font(.headline)
-                .foregroundColor(.white.opacity(0.7))
-                .lineLimit(1)
-        }
-    }
-
-    @ViewBuilder
-    private func artwork(size: CGFloat, cornerRadius: CGFloat) -> some View {
-        if let url = song.artworkUrl.flatMap(URL.init) {
-            ArtworkImage(url: url)
-                .frame(width: size, height: size)
-                .cornerRadius(cornerRadius)
-                .shadow(radius: 10)
-        }
-    }
-
-    @ViewBuilder
-    private var blurredArtwork: some View {
-        if let url = song.artworkUrl.flatMap(URL.init) {
-            ArtworkImage(url: url) { Color.clear }
-                .blur(radius: 30)
-                .brightness(-0.4)
-                .scaleEffect(1.2)
-                .clipped()
-        }
+        )
     }
 
     /// Opens the chord sheet on `symbol`, carrying the song's chords so the sheet can
     /// step through them.
     private func selectChord(_ symbol: String, in parsed: ParsedSong) {
         selectedChord = ChordSelection(symbol: symbol, songChords: ChordProParser.uniqueChords(in: parsed))
-    }
-
-    @ViewBuilder
-    private func chordPalette(_ chords: [String]) -> some View {
-        if !chords.isEmpty {
-            FlowLayout(spacing: 4) {
-                ForEach(chords, id: \.self) { chord in
-                    Button { selectedChord = ChordSelection(symbol: chord, songChords: chords) } label: {
-                        Text(chord)
-                            .font(.system(.caption2, design: .monospaced).bold())
-                            .foregroundColor(Theme.accent)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Theme.accent.opacity(0.15))
-                            .cornerRadius(4)
-                    }
-                }
-            }
-        }
     }
 
     // MARK: - Loading
