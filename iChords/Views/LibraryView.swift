@@ -87,6 +87,8 @@ private struct SongList: View {
     private let favouritesOnly: Bool
     private let onAdd: () -> Void
 
+    @State private var choosingArtworkFor: Song?
+
     private var leads: SongRow.Lead { sort == .artist ? .artist : .title }
 
     init(sort: SortOption, favouritesOnly: Bool, onAdd: @escaping () -> Void) {
@@ -105,10 +107,14 @@ private struct SongList: View {
                 NavigationLink(value: song.id) { SongRow(song: song, leads: leads) }
                     .swipeActions(edge: .leading) { favouriteButton(song) }
                     .swipeActions(edge: .trailing) { deleteButton(song) }
+                    .contextMenu { artworkButton(song) }
             }
         }
         .listStyle(.plain)
         .refreshable { await fileSync.refreshAllAndWait(patience: .seconds(8)) }
+        .sheet(item: $choosingArtworkFor) { song in
+            ArtworkPicker(song: song, onChoose: song.useArtwork)
+        }
         .overlay { if songs.isEmpty { emptyState } }
     }
 
@@ -127,6 +133,12 @@ private struct SongList: View {
                 Button("Add your first song", action: onAdd)
                     .buttonStyle(.glassProminent)
             }
+        }
+    }
+
+    private func artworkButton(_ song: Song) -> some View {
+        Button("Choose Artwork…", systemImage: "photo.on.rectangle") {
+            choosingArtworkFor = song
         }
     }
 
