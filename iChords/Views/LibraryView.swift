@@ -177,7 +177,7 @@ private struct SongRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             artwork
             VStack(alignment: .leading, spacing: 2) {
                 Text(names.lead)
