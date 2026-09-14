@@ -55,18 +55,19 @@ struct ChordDetailSheet: View {
                     .foregroundStyle(Theme.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 stepButton("chevron.right", to: chordIndex + 1)
+            }
+            HStack {
+                Text(chord.noteNames.joined(separator: "  "))
+                    .monospaced()
+                Spacer()
                 if selection.chords.count > 1 {
                     Text("\(chordIndex + 1) of \(selection.chords.count)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
-            Text(chord.noteNames.joined(separator: "  "))
-                .font(.subheadline)
-                .monospaced()
-                .foregroundStyle(.secondary)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
             if !chord.quality.isRecognised {
                 Text("Unfamiliar chord type; showing a plain triad.")
                     .font(.caption)
