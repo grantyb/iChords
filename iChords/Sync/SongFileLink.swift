@@ -11,7 +11,7 @@ final class SongFileLink {
     var error: String?
     var toast: String?
 
-    private var backgroundRefresh: Task<SongFileSync.RefreshResult, Never>?
+    private var backgroundRefresh: Task<SongFileSync.SyncResult, Never>?
 
     // MARK: - Refreshing
 
@@ -36,7 +36,7 @@ final class SongFileLink {
 
     /// A quick check first. If the file hasn't changed, say so and keep polling iCloud
     /// for a while longer, reporting only if it does turn up; giving up is silent.
-    private func refreshInBackground(_ song: Song, using fileSync: SongFileSync) async -> SongFileSync.RefreshResult {
+    private func refreshInBackground(_ song: Song, using fileSync: SongFileSync) async -> SongFileSync.SyncResult {
         let quick = await fileSync.refresh(song)
         guard quick == .unchanged else { report(quick); return quick }
         show("The file hasn't changed. I'll keep trying in the background and let you know if it updates.")
@@ -48,7 +48,7 @@ final class SongFileLink {
     // MARK: - Reporting
 
     /// Failures get an alert; cancellations are silent; anything else is a passing toast.
-    func report(_ result: SongFileSync.RefreshResult) {
+    func report(_ result: SongFileSync.SyncResult) {
         if result == .cancelled { return }
         if case .failed = result { error = result.message; return }
         show(result.message)

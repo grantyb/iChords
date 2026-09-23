@@ -270,6 +270,7 @@ struct PlayView: View {
             Button("Reload from file") {
                 Task { fileLink.report(await fileSync.refresh(song, patience: .seconds(12))) }
             }
+            Button("Save to file") { fileLink.report(fileSync.push(song)) }
             Button("Unlink", role: .destructive) { fileSync.unlink(song) }
         } else {
             Button("Save as a new file…") { fileLink.picker = fileLink.exportPicker(for: song) }

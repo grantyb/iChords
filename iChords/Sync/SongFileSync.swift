@@ -49,8 +49,22 @@ final class SongFileSync {
         lastWrittenText[song.id] = song.chords
     }
 
-    enum RefreshResult: Equatable {
+    /// Writes the song's text out to its file regardless of whether it appears to have changed,
+    /// so the file can be made to match the app when the two have drifted.
+    func push(_ song: Song) -> SyncResult {
+        guard let file = linkedFile(for: song) else { return .failed(LinkedFile.SyncError.bookmarkUnresolvable.localizedDescription) }
+        do {
+            try file.write(song.chords)
+            lastWrittenText[song.id] = song.chords
+            return .pushed
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    enum SyncResult: Equatable {
         case updated
+        case pushed
         case unchanged
         /// The task was cancelled (for example the pull-to-refresh spinner was dismissed); nothing to report.
         case cancelled
@@ -59,6 +73,7 @@ final class SongFileSync {
         var message: String {
             switch self {
             case .updated: "Updated from the file"
+            case .pushed: "Saved to the file"
             case .unchanged: "Already up to date. A recent save on the Mac may still be syncing."
             case .cancelled: ""
             case .failed(let reason): reason
@@ -80,7 +95,7 @@ final class SongFileSync {
     /// With `patience`, keeps re-fetching for that long before giving up: asking iCloud
     /// to download nudges it to check for a newer version, which can take a few seconds.
     @discardableResult
-    func refresh(_ song: Song, patience: Duration = .zero) async -> RefreshResult {
+    func refresh(_ song: Song, patience: Duration = .zero) async -> SyncResult {
         guard let file = linkedFile(for: song) else { return .failed(LinkedFile.SyncError.bookmarkUnresolvable.localizedDescription) }
         do {
             guard let text = try await changedText(of: file, for: song, within: patience) else { return .unchanged }
