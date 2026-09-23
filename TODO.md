@@ -1,5 +1,3 @@
-Swipe left from off the left edge should navigate back to the library from the Play View
-
 Tablature editor:
     In tablature editor, typing should be in "overwrite mode" by default but should be able to turn that off. Add a button to toggle "whole column" mode so that typing a `-` or `3` or backspace or delete will fill or remove an entire column at a time.
 
