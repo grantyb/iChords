@@ -61,8 +61,9 @@ struct AutoScrollView<Content: View>: View {
     private func advance(_ dt: TimeInterval) {
         guard scroller.beginFrame(reportedOffset: metrics.offset) else { return }
         let target = scroller.target + CGFloat(controller.pointsPerSecond * dt)
-        if target >= metrics.maxOffset {
-            scroller.scrollTo(y: metrics.maxOffset)
+        let end = scroller.maxOffset ?? metrics.maxOffset
+        if target >= end {
+            scroller.scrollTo(y: end)
             controller.reachedEnd()
         } else {
             scroller.scrollTo(y: target)
@@ -104,6 +105,15 @@ final class ScrollViewHandle {
     var userIsInteracting: Bool {
         guard let scrollView else { return false }
         return scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating
+    }
+
+    /// The furthest a user drag can rest, in content coordinates: the same limit
+    /// UIKit applies, so auto-scroll ends exactly where a manual scroll would.
+    var maxOffset: CGFloat? {
+        guard let scrollView else { return nil }
+        let inset = scrollView.adjustedContentInset
+        let end = scrollView.contentSize.height + inset.bottom + inset.top - scrollView.bounds.height
+        return max(0, end)
     }
 
     /// Forget the accumulated target; the next frame starts from the real offset.
