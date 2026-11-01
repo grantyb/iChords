@@ -7,9 +7,11 @@ final class AutoScrollController {
     static let minSpeed: Double = 5
     static let maxSpeed: Double = 150
     static let speedStep: Double = 1
+    /// Speed a song plays at until the player sets their own.
+    static let defaultSpeed: Double = 6
 
     var isPlaying = false
-    var pointsPerSecond: Double = 10
+    var pointsPerSecond: Double = AutoScrollController.defaultSpeed
     /// Latest known content offset, reported by the scroll view when it settles.
     var offset: CGFloat = 0
     /// Offset to restore once the sheet has laid out; cleared after use.
