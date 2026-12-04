@@ -40,11 +40,12 @@ func matches(_ result: SearchResult, _ request: Request) -> Bool {
     similarity(result.artist, request.artist) >= 0.75 && similarity(result.title, request.title) >= 0.75
 }
 
-/// Best hit: results arrive most-voted first, so the first match wins. Tries the title,
+/// Best hit: the most-voted match. Tries the title,
 /// then the artist's catalogue for titles that are common words.
 func find(_ request: Request) async throws -> SearchResult? {
     for query in [request.title, request.artist] {
-        if let hit = try await UltimateGuitarService.search(query: query, page: 1).results.first(where: { matches($0, request) }) { return hit }
+        let hits = try await UltimateGuitarService.search(query: query, page: 1).results.filter { matches($0, request) }
+        if let hit = hits.max(by: { $0.votes < $1.votes }) { return hit }
     }
     return nil
 }

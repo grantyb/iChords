@@ -14,6 +14,7 @@ struct SearchResult: Identifiable {
     let sourceId: String
     let title: String
     let artist: String
+    let votes: Int
     /// Version and rating, to tell apart several sheets for one song.
     let detail: String
     let url: URL?

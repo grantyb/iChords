@@ -9,16 +9,14 @@ enum UltimateGuitarService {
 
     private static let chordsTypeFilter = "300"
 
-    /// A page of chords tabs matching the title, most-voted first. The first page
-    /// also carries the chords catalogue of any artist whose name matches.
+    /// A page of chords tabs matching the title, in Ultimate Guitar's own order. The
+    /// first page ends with the chords catalogue of any artist whose name matches.
     static func search(query: String, page: Int) async throws -> SearchResultPage {
         async let byTitle = searchPage(["search_type": "title", "type": chordsTypeFilter,
                                         "value": query, "page": String(page)])
         async let byArtist = artistTabs(matching: query, page: page)
         let titlePage = try await byTitle
-        let tabs = try await deduplicated(titlePage.results + byArtist)
-            .filter(\.isChords)
-            .sorted { $0.votes ?? 0 > $1.votes ?? 0 }
+        let tabs = try await deduplicated(titlePage.results + byArtist).filter(\.isChords)
         return SearchResultPage(results: tabs.map(\.searchResult), hasMore: titlePage.hasMore)
     }
 
@@ -161,7 +159,7 @@ enum UltimateGuitarService {
 
         var searchResult: SearchResult {
             SearchResult(sourceId: String(id ?? 0), title: song_name ?? "",
-                         artist: artist_name ?? "", detail: detail, url: tab_url.flatMap(URL.init))
+                         artist: artist_name ?? "", votes: votes ?? 0, detail: detail, url: tab_url.flatMap(URL.init))
         }
 
         private var detail: String {
