@@ -1,5 +1,11 @@
 import Foundation
 
+/// The hits on one page of search results, and whether another page follows.
+struct SearchResultPage {
+    let results: [SearchResult]
+    let hasMore: Bool
+}
+
 /// One Ultimate Guitar hit, with enough to fetch its chords.
 struct SearchResult: Identifiable {
     /// Recorded on the saved song, so importing the same hit again finds it.

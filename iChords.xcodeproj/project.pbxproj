@@ -12,6 +12,7 @@
 		07BDC995CDABBEE2E2AD8C79 /* ArtworkPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01674671881370CA28F27D57 /* ArtworkPicker.swift */; };
 		07DE8FDC9BEF56A3FC6C9273 /* ArtworkImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84C93599C14753A0E235F5FB /* ArtworkImage.swift */; };
 		0DE92219DCE53A382300245D /* SearchResultImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677BB61BECE71C55188ACF23 /* SearchResultImporter.swift */; };
+		13669AE2AD9C54D7DDBDE28D /* SongSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4FDCB2A73E208C42A8779EE /* SongSearch.swift */; };
 		19F99CDDA4008E62CF6AF026 /* SongFileLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666EC5D9D3196DAE21374CBF /* SongFileLink.swift */; };
 		27F2A5B279890953E3E20A06 /* URLQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB4398904E7A3ACB4828EE2 /* URLQuery.swift */; };
 		2D077CD304D6690DF682382B /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F4AD3ECD9877DAEC078B026 /* Song.swift */; };
@@ -103,6 +104,7 @@
 		EDB22E1E8F2E996BB980678B /* SongResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongResult.swift; sourceTree = "<group>"; };
 		F33383034C7BE2FECDB95DC0 /* ChordVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordVersion.swift; sourceTree = "<group>"; };
 		F4AE83CF6FC70C95B308CC9C /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		F4FDCB2A73E208C42A8779EE /* SongSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongSearch.swift; sourceTree = "<group>"; };
 		FC7D97C2CE62F9B980580B1E /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		FD6D6DB209519D8E8981C9FD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -176,6 +178,7 @@
 				804E700274BACB2748FF8897 /* SchemaVersions.swift */,
 				2F4AD3ECD9877DAEC078B026 /* Song.swift */,
 				EDB22E1E8F2E996BB980678B /* SongResult.swift */,
+				F4FDCB2A73E208C42A8779EE /* SongSearch.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -344,6 +347,7 @@
 				CE24B2D29DB64C302EAB5A69 /* SongLineEditing.swift in Sources */,
 				34010865DC08C4314B0FD251 /* SongRename.swift in Sources */,
 				5908188A3D9917F72E0C541F /* SongResult.swift in Sources */,
+				13669AE2AD9C54D7DDBDE28D /* SongSearch.swift in Sources */,
 				9A6A85F4C03CDF62E641A5D3 /* SongSheetView.swift in Sources */,
 				CC1CD8102C3007994EF4DE96 /* StaffChordDiagram.swift in Sources */,
 				03853FBD2E8B34D85DC79187 /* Theme.swift in Sources */,

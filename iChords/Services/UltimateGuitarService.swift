@@ -7,17 +7,19 @@ enum UltimateGuitarService {
     private static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
     private static let host = "https://www.ultimate-guitar.com"
 
-    /// Chords tabs matching the title, plus the chords catalogue of any artist whose
-    /// name matches, most-voted first.
-    static func search(query: String) async throws -> [SearchResult] {
-        async let byTitle = searchPage(type: "title", query: query)
-        async let byBand = searchPage(type: "bands", query: query)
-        let titleTabs = try await byTitle.results
-        let artistTabs = try await artistTabs(for: byBand.results)
-        return deduplicated(titleTabs + artistTabs)
+    private static let chordsTypeFilter = "300"
+
+    /// A page of chords tabs matching the title, most-voted first. The first page
+    /// also carries the chords catalogue of any artist whose name matches.
+    static func search(query: String, page: Int) async throws -> SearchResultPage {
+        async let byTitle = searchPage(["search_type": "title", "type": chordsTypeFilter,
+                                        "value": query, "page": String(page)])
+        async let byArtist = artistTabs(matching: query, page: page)
+        let titlePage = try await byTitle
+        let tabs = try await deduplicated(titlePage.results + byArtist)
             .filter(\.isChords)
             .sorted { $0.votes ?? 0 > $1.votes ?? 0 }
-            .map(\.searchResult)
+        return SearchResultPage(results: tabs.map(\.searchResult), hasMore: titlePage.hasMore)
     }
 
     /// The tab's content converted to ChordPro, or empty if the page can't be read.
@@ -32,10 +34,14 @@ enum UltimateGuitarService {
 
     // MARK: - Pages
 
-    private static func searchPage(type: String, query: String) async throws -> SearchPage {
-        guard let url = URL("\(host)/search.php", query: ["search_type": type, "value": query])
-        else { throw URLError(.badURL) }
+    private static func searchPage(_ query: KeyValuePairs<String, String>) async throws -> SearchPage {
+        guard let url = URL("\(host)/search.php", query: query) else { throw URLError(.badURL) }
         return try await load(SearchPage.self, from: url)
+    }
+
+    private static func artistTabs(matching query: String, page: Int) async throws -> [Tab] {
+        guard page == 1 else { return [] }
+        return try await artistTabs(for: searchPage(["search_type": "bands", "value": query]).results)
     }
 
     /// First page of chords for each matching artist, fetched concurrently.
@@ -105,6 +111,10 @@ enum UltimateGuitarService {
 
     private struct SearchPage: Decodable {
         let results: [Tab]
+        let pagination: Pagination?
+        struct Pagination: Decodable { let total: Int?; let current: Int? }
+
+        var hasMore: Bool { (pagination?.current ?? 1) < (pagination?.total ?? 1) }
     }
 
     private struct ArtistPage: Decodable {

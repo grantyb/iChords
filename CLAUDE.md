@@ -21,7 +21,7 @@ To run the project, use applescript to tell XCode to use the Run command from th
 
 ### Core Data Flow
 
-1. **Search**: `SearchView` → `UltimateGuitarService`; opening a hit runs `SearchResultImporter`, which fetches the tab, converts it to ChordPro (`UltimateGuitarConverter`), adds iTunes artwork and creates a `Song` in SwiftData
+1. **Search**: `SearchView` → `SongSearch` (pages loaded as the list scrolls) → `UltimateGuitarService`; opening a hit runs `SearchResultImporter`, which fetches the tab, converts it to ChordPro (`UltimateGuitarConverter`), adds iTunes artwork and creates a `Song` in SwiftData
 2. **Library**: `LibraryView` queries SwiftData for all non-deleted `Song` records
 3. **Playback**: `PlayView` renders the song's raw ChordPro source via `SongSheetView` inside an `AutoScrollView` that scrolls at a user-set points-per-second rate. There is no timing model: the user nudges the sheet by dragging if it drifts.
 
@@ -33,7 +33,7 @@ To run the project, use applescript to tell XCode to use the Run command from th
 - **`Chord` / `ChordQuality` / `GuitarVoicings`** (`iChords/Chords/`) — chord symbol parsing, interval table, and guitar shapes behind the tap-a-chord detail sheet (`ChordDetailSheet`, `ChordDiagramViews`)
 - **`SongFileSync` / `LinkedFile`** (`iChords/Sync/`) — mirrors a song to an external .chordpro file chosen with the document picker (security-scoped bookmark on `Song`); imports on change via `NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope` and on app activation, writes back after in-app edits. No iCloud entitlement (personal team can't have one), so the file lives wherever the user picks, typically iCloud Drive.
 - **`ChordProParser`** — regex-based parser used for title/artist and the unique-chord palette in the hero header
-- **`UltimateGuitarService`** — scrapes Ultimate Guitar's web pages (there is no API): chords search, matching artists' catalogues, and the tab page itself
+- **`UltimateGuitarService`** — scrapes Ultimate Guitar's web pages (there is no API): paged chords search, matching artists' catalogues, and the tab page itself
 - **SwiftData models**: `Song` (core entity with soft-delete, play tracking, per-song `scrollSpeed`), `ChordVersion` (edit history), `RecentSearch` (search cache)
 
 ### Interface conventions
@@ -61,7 +61,7 @@ Microphone chord detection, lyric speech tracking, and the per-beat timing/recor
 ### Networking
 
 Ultimate Guitar pages, each read from the JSON in its `js-store` element:
-- Search: `GET https://www.ultimate-guitar.com/search.php?search_type=title&value={query}`
+- Search: `GET https://www.ultimate-guitar.com/search.php?search_type=title&type=300&value={query}&page={n}` (`type=300` is chords; `pagination.total` gives the page count)
 - Artists: the same with `search_type=bands`, then each artist's page with `?filter=chords`
 - Tab: the hit's `tab_url`
 

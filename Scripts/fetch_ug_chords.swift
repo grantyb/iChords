@@ -44,7 +44,7 @@ func matches(_ result: SearchResult, _ request: Request) -> Bool {
 /// then the artist's catalogue for titles that are common words.
 func find(_ request: Request) async throws -> SearchResult? {
     for query in [request.title, request.artist] {
-        if let hit = try await UltimateGuitarService.search(query: query).first(where: { matches($0, request) }) { return hit }
+        if let hit = try await UltimateGuitarService.search(query: query, page: 1).results.first(where: { matches($0, request) }) { return hit }
     }
     return nil
 }

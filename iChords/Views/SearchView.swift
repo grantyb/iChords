@@ -10,9 +10,7 @@ struct SearchView: View {
     private var recentSearches: [RecentSearch]
 
     @State private var query = ""
-    @State private var results: [SearchResult] = []
-    @State private var loading = false
-    @State private var searched = false
+    @State private var search: SongSearch?
     @State private var openingResultId: String?
     @State private var showFolderSync = false
     @State private var navigateToSong: Song?
@@ -25,8 +23,8 @@ struct SearchView: View {
                 .toolbar { toolbar }
                 .navigationDestination(item: $navigateToSong) { PlayView(song: $0) }
                 .searchable(text: $query, prompt: "Songs, artists…")
-                .onSubmit(of: .search) { search() }
-                .onChange(of: query) { if query.isEmpty { clearResults() } }
+                .onSubmit(of: .search) { startSearch() }
+                .onChange(of: query) { if query.isEmpty { search = nil } }
         }
         .sheet(isPresented: $showFolderSync) { FolderSyncView() }
         .onAppear { query = appState.searchQuery }
@@ -47,8 +45,9 @@ struct SearchView: View {
     @ViewBuilder
     private var content: some View {
         List {
-            if searched {
-                ForEach(results) { resultRow($0) }
+            if let search {
+                ForEach(search.results) { resultRow($0) }
+                nextPageRow(for: search)
             } else {
                 recentSearchesSection
             }
@@ -59,10 +58,20 @@ struct SearchView: View {
 
     @ViewBuilder
     private var status: some View {
-        if loading && results.isEmpty {
+        if let search, search.results.isEmpty {
+            if search.isLoading { ProgressView() } else { ContentUnavailableView.search(text: query) }
+        }
+    }
+
+    /// Sits below the last hit and fetches another page each time it scrolls into
+    /// view, or straight away if the page before it didn't fill the screen.
+    @ViewBuilder
+    private func nextPageRow(for search: SongSearch) -> some View {
+        if search.hasMore && !search.results.isEmpty {
             ProgressView()
-        } else if searched && !loading && results.isEmpty {
-            ContentUnavailableView.search(text: query)
+                .frame(maxWidth: .infinity)
+                .listRowSeparator(.hidden)
+                .task(id: search.pagesLoaded) { search.loadMore() }
         }
     }
 
@@ -73,7 +82,7 @@ struct SearchView: View {
                 ForEach(recentSearches.prefix(10)) { recent in
                     Button(recent.query) {
                         query = recent.query
-                        search()
+                        startSearch()
                     }
                     .foregroundStyle(.primary)
                     .swipeActions {
@@ -104,23 +113,17 @@ struct SearchView: View {
 
     // MARK: - Searching
 
-    private func clearResults() {
-        results = []
-        searched = false
-    }
-
-    private func search() {
+    private func startSearch() {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         query = trimmed
         appState.searchQuery = trimmed
-        loading = true
-        searched = true
+        let search = SongSearch(query: trimmed)
+        self.search = search
 
         Task {
-            results = (try? await UltimateGuitarService.search(query: trimmed)) ?? []
-            if !results.isEmpty { saveRecentSearch(trimmed) }
-            loading = false
+            await search.loadNextPage()
+            if !search.results.isEmpty { saveRecentSearch(trimmed) }
         }
     }
 
