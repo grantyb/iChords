@@ -150,8 +150,8 @@ enum UltimateGuitarService {
         var isChords: Bool { type == "Chords" && tab_url?.contains("/tab/") == true }
 
         var searchResult: SearchResult {
-            SearchResult(source: .ultimateGuitar, sourceId: String(id ?? 0), title: song_name ?? "",
-                         artist: artist_name ?? "", hasChords: true, detail: detail, url: tab_url.flatMap(URL.init))
+            SearchResult(sourceId: String(id ?? 0), title: song_name ?? "",
+                         artist: artist_name ?? "", detail: detail, url: tab_url.flatMap(URL.init))
         }
 
         private var detail: String {

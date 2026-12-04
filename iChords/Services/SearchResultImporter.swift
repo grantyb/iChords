@@ -8,7 +8,7 @@ struct SearchResultImporter {
 
     /// Returns the song already in the library if there is one, otherwise a new one.
     func song(for result: SearchResult) async -> Song {
-        if let existing = Song.findBySource(result.source.rawValue, sourceId: result.sourceId, context: context) {
+        if let existing = Song.findBySource(SearchResult.source, sourceId: result.sourceId, context: context) {
             existing.lastPlayedAt = Date()
             return existing
         }
@@ -31,7 +31,7 @@ struct SearchResultImporter {
         let artistSlug = Song.slugify(result.artist)
         let baseSlug = Song.slugify(result.title)
         let song = Song(
-            source: result.source.rawValue,
+            source: SearchResult.source,
             sourceId: result.sourceId,
             title: result.title,
             artist: result.artist,

@@ -12,7 +12,6 @@ final class AppState {
 
     /// Search sheet
     var searchQuery: String = "" { didSet { save() } }
-    var searchSource: SongSource = .songsterr { didSet { save() } }
     /// Security-scoped bookmark of the folder of .chordpro files to sync with.
     var chordsFolderBookmark: Data? { didSet { save() } }
 
@@ -48,7 +47,6 @@ final class AppState {
         var sortOption: SortOption = .lastPlayedDesc
         var favouritesOnly = false
         var searchQuery = ""
-        var searchSource: SongSource = .songsterr
         var chordsFolderBookmark: Data?
         var activeSongId = ""
         var activeSongScrollOffset: Double = 0
@@ -57,7 +55,7 @@ final class AppState {
 
     private var stored: Stored {
         Stored(sortOption: sortOption, favouritesOnly: favouritesOnly,
-               searchQuery: searchQuery, searchSource: searchSource,
+               searchQuery: searchQuery,
                chordsFolderBookmark: chordsFolderBookmark,
                activeSongId: activeSongId, activeSongScrollOffset: activeSongScrollOffset,
                chordInstrument: chordInstrument)
@@ -75,7 +73,6 @@ final class AppState {
         sortOption = stored.sortOption
         favouritesOnly = stored.favouritesOnly
         searchQuery = stored.searchQuery
-        searchSource = stored.searchSource
         chordsFolderBookmark = stored.chordsFolderBookmark
         activeSongId = stored.activeSongId
         activeSongScrollOffset = stored.activeSongScrollOffset
@@ -95,7 +92,6 @@ final class AppState {
         stored.sortOption = (data["sortOption"] as? String).flatMap(SortOption.init) ?? stored.sortOption
         stored.favouritesOnly = data["favouritesOnly"] as? Bool ?? false
         stored.searchQuery = data["searchQuery"] as? String ?? ""
-        stored.searchSource = (data["searchSource"] as? String).flatMap(SongSource.init) ?? stored.searchSource
         stored.chordsFolderBookmark = data["chordsFolderBookmark"] as? Data
         stored.activeSongId = data["activeSongId"] as? String ?? ""
         stored.activeSongScrollOffset = data["activeSongScrollOffset"] as? Double ?? 0

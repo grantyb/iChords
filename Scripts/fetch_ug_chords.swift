@@ -3,7 +3,7 @@
 //
 // Build and run (needs network, so outside any sandbox):
 //   cp Scripts/fetch_ug_chords.swift /tmp/main.swift && swiftc -o /tmp/fetch_ug_chords /tmp/main.swift \
-//     iChords/Services/UltimateGuitarService.swift iChords/Services/SongsterrService.swift \
+//     iChords/Services/UltimateGuitarService.swift iChords/Services/URLQuery.swift \
 //     iChords/Models/SongResult.swift iChords/ChordPro/UltimateGuitarConverter.swift iChords/Sync/LinkedFile.swift
 //   /tmp/fetch_ug_chords <output dir> <list file>
 //

@@ -18,7 +18,6 @@ struct SearchView: View {
     @State private var navigateToSong: Song?
 
     var body: some View {
-        @Bindable var state = appState
         NavigationStack {
             content
                 .navigationTitle("Add a song")
@@ -26,12 +25,8 @@ struct SearchView: View {
                 .toolbar { toolbar }
                 .navigationDestination(item: $navigateToSong) { PlayView(song: $0) }
                 .searchable(text: $query, prompt: "Songs, artists…")
-                .searchScopes($state.searchSource) {
-                    ForEach(SongSource.allCases) { Text($0.label).tag($0) }
-                }
                 .onSubmit(of: .search) { search() }
                 .onChange(of: query) { if query.isEmpty { clearResults() } }
-                .onChange(of: appState.searchSource) { sourceChanged() }
         }
         .sheet(isPresented: $showFolderSync) { FolderSyncView() }
         .onAppear { query = appState.searchQuery }
@@ -97,30 +92,14 @@ struct SearchView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(result.title).fontWeight(.semibold).lineLimit(1)
                     Text(result.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    if let detail = result.detail {
-                        Text(detail).font(.caption).foregroundStyle(.tertiary)
-                    }
+                    Text(result.detail).font(.caption).foregroundStyle(.tertiary)
                 }
                 Spacer()
-                resultAccessory(result)
+                if openingResultId == result.id { ProgressView() }
             }
         }
         .foregroundStyle(.primary)
         .disabled(openingResultId != nil)
-    }
-
-    @ViewBuilder
-    private func resultAccessory(_ result: SearchResult) -> some View {
-        if openingResultId == result.id {
-            ProgressView()
-        } else if result.hasChords {
-            Text("CHORDS")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .glassEffect(.regular.tint(Theme.accent.opacity(0.2)), in: .capsule)
-        }
     }
 
     // MARK: - Searching
@@ -128,10 +107,6 @@ struct SearchView: View {
     private func clearResults() {
         results = []
         searched = false
-    }
-
-    private func sourceChanged() {
-        if searched { search() }
     }
 
     private func search() {
@@ -143,7 +118,7 @@ struct SearchView: View {
         searched = true
 
         Task {
-            results = (try? await appState.searchSource.search(query: trimmed)) ?? []
+            results = (try? await UltimateGuitarService.search(query: trimmed)) ?? []
             if !results.isEmpty { saveRecentSearch(trimmed) }
             loading = false
         }

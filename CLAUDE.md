@@ -17,11 +17,11 @@ To run the project, use applescript to tell XCode to use the Run command from th
 
 ## Architecture Overview
 
-**iChords** is a SwiftUI iPhone app for learning guitar chords. Users search Songsterr for songs, save them to a local library, and play along with synchronized chord display.
+**iChords** is a SwiftUI iPhone app for learning guitar chords. Users search Ultimate Guitar for songs, save them to a local library, and play along with synchronized chord display.
 
 ### Core Data Flow
 
-1. **Search**: `SearchView` → `SongsterrService` → Songsterr API (two-step: metadata then ChordPro file) + iTunes API (artwork) → creates `Song` in SwiftData
+1. **Search**: `SearchView` → `UltimateGuitarService`; opening a hit runs `SearchResultImporter`, which fetches the tab, converts it to ChordPro (`UltimateGuitarConverter`), adds iTunes artwork and creates a `Song` in SwiftData
 2. **Library**: `LibraryView` queries SwiftData for all non-deleted `Song` records
 3. **Playback**: `PlayView` renders the song's raw ChordPro source via `SongSheetView` inside an `AutoScrollView` that scrolls at a user-set points-per-second rate. There is no timing model: the user nudges the sheet by dragging if it drifts.
 
@@ -33,7 +33,7 @@ To run the project, use applescript to tell XCode to use the Run command from th
 - **`Chord` / `ChordQuality` / `GuitarVoicings`** (`iChords/Chords/`) — chord symbol parsing, interval table, and guitar shapes behind the tap-a-chord detail sheet (`ChordDetailSheet`, `ChordDiagramViews`)
 - **`SongFileSync` / `LinkedFile`** (`iChords/Sync/`) — mirrors a song to an external .chordpro file chosen with the document picker (security-scoped bookmark on `Song`); imports on change via `NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope` and on app activation, writes back after in-app edits. No iCloud entitlement (personal team can't have one), so the file lives wherever the user picks, typically iCloud Drive.
 - **`ChordProParser`** — regex-based parser used for title/artist and the unique-chord palette in the hero header
-- **`SongsterrService`** — async API client; fetches song list then resolves ChordPro URL via revision ID
+- **`UltimateGuitarService`** — scrapes Ultimate Guitar's web pages (there is no API): chords search, matching artists' catalogues, and the tab page itself
 - **SwiftData models**: `Song` (core entity with soft-delete, play tracking, per-song `scrollSpeed`), `ChordVersion` (edit history), `RecentSearch` (search cache)
 
 ### Interface conventions
@@ -60,12 +60,14 @@ Microphone chord detection, lyric speech tracking, and the per-beat timing/recor
 
 ### Networking
 
-Songsterr endpoints:
-- Search: `GET https://www.songsterr.com/api/songs?pattern={query}`
-- Metadata: `GET https://www.songsterr.com/api/chords/{songId}`
-- ChordPro file: `GET https://chordpro2.songsterr.com/{songId}/{revisionId}/{chordpro}.chordpro`
+Ultimate Guitar pages, each read from the JSON in its `js-store` element:
+- Search: `GET https://www.ultimate-guitar.com/search.php?search_type=title&value={query}`
+- Artists: the same with `search_type=bands`, then each artist's page with `?filter=chords`
+- Tab: the hit's `tab_url`
 
-All requests use `User-Agent: iChords/1.0`.
+Requests send a desktop browser user agent, because the mobile site omits the data. Scraping is against Ultimate Guitar's terms of service, which is why this stays a personal app and is not distributed.
+
+Songsterr support was removed: most of its catalogue is tablature without a chord sheet. Songs imported from it earlier keep `source == "songsterr"` and still play.
 
 ## Project Configuration
 
