@@ -65,6 +65,12 @@ struct ChordQuality: Equatable {
         return fallback(for: cleaned)
     }
 
+    /// The suffix whose shapes to draw: an unfamiliar type borrows its stand-in triad's.
+    var shapeSuffix: String {
+        if isRecognised { return suffix }
+        return intervals == Self.table["m"] ? "m" : ""
+    }
+
     /// Unknown suffix: guess a minor or major triad so the diagrams still show something useful.
     private static func fallback(for raw: String) -> ChordQuality {
         let minor = raw.hasPrefix("m") && !raw.hasPrefix("maj")

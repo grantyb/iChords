@@ -43,6 +43,7 @@ enum GuitarVoicings {
     /// Every known position for the chord, lowest on the neck first. Slash chords
     /// without their own open shape fall back to the plain chord's positions.
     static func voicings(for chord: Chord) -> [GuitarVoicing] {
+        guard chord.quality.isRecognised else { return standInVoicings(for: chord) }
         let table = tableVoicings(for: chord)
         var found = table.isEmpty ? movableVoicings(for: chord) : table
         if let open = openShapes[chord.symbol] {
@@ -51,6 +52,13 @@ enum GuitarVoicings {
             return voicings(for: plain)
         }
         return deduplicated(found)
+    }
+
+    /// An unfamiliar chord type gets the shapes of the plain triad shown in its place.
+    private static func standInVoicings(for chord: Chord) -> [GuitarVoicing] {
+        let bass = chord.bassName.map { "/" + $0 } ?? ""
+        guard let triad = Chord.parse(chord.rootName + chord.quality.shapeSuffix + bass) else { return [] }
+        return voicings(for: triad)
     }
 
     // MARK: - Chord dictionary shapes
