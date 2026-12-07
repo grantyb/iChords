@@ -28,6 +28,7 @@ struct ChordQuality: Equatable {
         "9": [0, 4, 7, 10, 14],
         "m9": [0, 3, 7, 10, 14],
         "maj9": [0, 4, 7, 11, 14],
+        "mmaj9": [0, 3, 7, 11, 14],
         "11": [0, 4, 7, 10, 14, 17],
         "m11": [0, 3, 7, 10, 14, 17],
         "maj11": [0, 4, 7, 11, 14, 17],
@@ -52,6 +53,7 @@ struct ChordQuality: Equatable {
         "sus": "sus4", "4": "sus4", "2": "sus2",
         "add2": "add9", "2add9": "add9", "madd2": "madd9", "madd4": "madd11",
         "M9": "maj9", "Maj9": "maj9",
+        "mM9": "mmaj9", "mMaj9": "mmaj9", "minmaj9": "mmaj9", "-maj9": "mmaj9",
         "Maj11": "maj11", "M11": "maj11", "Maj13": "maj13", "M13": "maj13",
         "6/9": "69", "6add9": "69", "7-5": "7b5", "7+9": "7#9",
     ]

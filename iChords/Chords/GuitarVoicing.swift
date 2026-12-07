@@ -134,6 +134,7 @@ enum GuitarVoicings {
         "9": [Shape(rootString: 1, offsets: [nil, 0, -1, 0, 0, 0], fingers: [0, 2, 1, 3, 3, 3])],
         "m9": [Shape(rootString: 1, offsets: [nil, 0, -2, 0, 0, 0], fingers: [0, 2, 1, 3, 3, 3])],
         "maj9": [Shape(rootString: 1, offsets: [nil, 0, -1, 1, 0, nil], fingers: [0, 2, 1, 4, 3, 0])],
+        "mmaj9": [Shape(rootString: 1, offsets: [nil, 0, -2, 1, 0, nil], fingers: [0, 2, 1, 4, 3, 0])],
         "5": [Shape(rootString: 0, offsets: [0, 2, 2, nil, nil, nil], fingers: [1, 3, 4, 0, 0, 0]),
               Shape(rootString: 1, offsets: [nil, 0, 2, 2, nil, nil], fingers: [0, 1, 3, 4, 0, 0])],
     ]
@@ -176,6 +177,7 @@ enum GuitarVoicings {
         "Asus4": open([nil, 0, 2, 2, 3, 0], [0, 0, 1, 2, 3, 0]),
         "Dsus4": open([nil, nil, 0, 2, 3, 3], [0, 0, 0, 1, 2, 3]),
         "Cadd9": open([nil, 3, 2, 0, 3, 0], [0, 2, 1, 0, 3, 0]),
+        "Ammaj9": open([nil, 0, 6, 5, 5, 7], [0, 0, 2, 1, 1, 4]),
         "Bmadd11": open([nil, 2, 0, 4, 0, 0], [0, 1, 0, 3, 0, 0]),
         "Em7b5": open([0, 1, 0, 0, 3, 0], [0, 1, 0, 0, 3, 0]),
         "D/F#": open([2, 0, 0, 2, 3, 2], [1, 0, 0, 2, 4, 3]),
