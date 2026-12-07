@@ -15,6 +15,7 @@ struct PlayView: View {
     @State private var choosingArtwork = false
 
     @State private var fileLink = SongFileLink()
+    @State private var addedToLibrary = false
 
     // Edit mode
     @State private var isEditing = false
@@ -93,25 +94,45 @@ struct PlayView: View {
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button("Linked file", systemImage: isLinked ? "icloud.fill" : "icloud") {
-                fileLink.showDialog = true
+            if isInLibrary {
+                libraryActions
+            } else {
+                Button("Add to library", systemImage: "plus") { addToLibrary() }
             }
-            if isEditing {
-                Toggle(isOn: Bindable(editMode).isReordering) {
-                    Label("Reorder lines", systemImage: "arrow.up.arrow.down")
-                }
-                .toggleStyle(.button)
-            }
-            Toggle(isOn: Binding(get: { isEditing }, set: { _ in toggleEditMode() })) {
-                Label("Edit", systemImage: "pencil")
-            }
-            .toggleStyle(.button)
-            Toggle(isOn: Binding(get: { song.isFavourite }, set: { _ in song.toggleFavourite() })) {
-                Label("Favourite", systemImage: song.isFavourite ? "heart.fill" : "heart")
-            }
-            .toggleStyle(.button)
-            .tint(Theme.favourite)
         }
+    }
+
+    @ViewBuilder
+    private var libraryActions: some View {
+        Button("Linked file", systemImage: isLinked ? "icloud.fill" : "icloud") {
+            fileLink.showDialog = true
+        }
+        if isEditing {
+            Toggle(isOn: Bindable(editMode).isReordering) {
+                Label("Reorder lines", systemImage: "arrow.up.arrow.down")
+            }
+            .toggleStyle(.button)
+        }
+        Toggle(isOn: Binding(get: { isEditing }, set: { _ in toggleEditMode() })) {
+            Label("Edit", systemImage: "pencil")
+        }
+        .toggleStyle(.button)
+        Toggle(isOn: Binding(get: { song.isFavourite }, set: { _ in song.toggleFavourite() })) {
+            Label("Favourite", systemImage: song.isFavourite ? "heart.fill" : "heart")
+        }
+        .toggleStyle(.button)
+        .tint(Theme.favourite)
+    }
+
+    // MARK: - Library
+
+    /// A search hit opens as a song that has not been saved; `addedToLibrary` is what
+    /// redraws the toolbar, since a model gaining its context is not observed.
+    private var isInLibrary: Bool { addedToLibrary || song.modelContext != nil }
+
+    private func addToLibrary() {
+        SearchResultImporter(context: modelContext).addToLibrary(song)
+        addedToLibrary = true
     }
 
     // MARK: - Sheet

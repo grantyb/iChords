@@ -21,7 +21,7 @@ To run the project, use applescript to tell XCode to use the Run command from th
 
 ### Core Data Flow
 
-1. **Search**: `SearchView` → `SongSearch` (pages loaded as the list scrolls) → `UltimateGuitarService`; opening a hit runs `SearchResultImporter`, which fetches the tab, converts it to ChordPro (`UltimateGuitarConverter`), adds iTunes artwork and creates a `Song` in SwiftData
+1. **Search**: `SearchView` → `SongSearch` (pages loaded as the list scrolls) → `UltimateGuitarService`; opening a hit runs `SearchResultImporter`, which fetches the tab, converts it to ChordPro (`UltimateGuitarConverter`), adds iTunes artwork and hands `PlayView` an unsaved `Song` to look over; the song only enters SwiftData when the user taps Add to library
 2. **Library**: `LibraryView` queries SwiftData for all non-deleted `Song` records
 3. **Playback**: `PlayView` renders the song's raw ChordPro source via `SongSheetView` inside an `AutoScrollView` that scrolls at a user-set points-per-second rate. There is no timing model: the user nudges the sheet by dragging if it drifts.
 
