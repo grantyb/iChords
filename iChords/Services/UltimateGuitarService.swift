@@ -73,34 +73,7 @@ enum UltimateGuitarService {
     private static func storeJSON(in html: String) throws -> Data {
         guard let start = html.range(of: "class=\"js-store\" data-content=\""),
               let end = html[start.upperBound...].range(of: "\"") else { throw URLError(.cannotParseResponse) }
-        return Data(decodingHTMLEntities(String(html[start.upperBound..<end.lowerBound])).utf8)
-    }
-
-    private static let entityPattern = try! NSRegularExpression(pattern: #"&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);"#)
-    private static let namedEntities: [String: String] = [
-        "quot": "\"", "apos": "'", "lt": "<", "gt": ">", "nbsp": "\u{00A0}",
-        "lsquo": "\u{2018}", "rsquo": "\u{2019}", "ldquo": "\u{201C}", "rdquo": "\u{201D}",
-        "hellip": "\u{2026}", "ndash": "\u{2013}", "mdash": "\u{2014}", "eacute": "\u{00E9}", "egrave": "\u{00E8}",
-        "agrave": "\u{00E0}", "ntilde": "\u{00F1}", "uuml": "\u{00FC}", "ouml": "\u{00F6}", "auml": "\u{00E4}",
-        "deg": "\u{00B0}", "copy": "\u{00A9}", "times": "\u{00D7}",
-    ]
-
-    /// Decodes numeric and common named entities; `&amp;` is done last so it can't
-    /// create new entities. Unknown names are left as they are.
-    private static func decodingHTMLEntities(_ text: String) -> String {
-        let ns = NSMutableString(string: text)
-        for match in entityPattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).reversed() {
-            let name = ns.substring(with: match.range(at: 1))
-            guard name != "amp", let replacement = decodeEntity(named: name) else { continue }
-            ns.replaceCharacters(in: match.range, with: replacement)
-        }
-        return (ns as String).replacingOccurrences(of: "&amp;", with: "&")
-    }
-
-    private static func decodeEntity(named name: String) -> String? {
-        if name.hasPrefix("#x"), let code = UInt32(name.dropFirst(2), radix: 16) { return Unicode.Scalar(code).map { String($0) } }
-        if name.hasPrefix("#"), let code = UInt32(name.dropFirst()) { return Unicode.Scalar(code).map { String($0) } }
-        return namedEntities[name]
+        return Data(String(html[start.upperBound..<end.lowerBound]).decodingHTMLEntities.utf8)
     }
 
     // MARK: - Page models

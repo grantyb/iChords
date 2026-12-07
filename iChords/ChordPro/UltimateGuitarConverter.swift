@@ -6,6 +6,8 @@ import Foundation
 /// and writes section names as bare `[Verse 1]` lines. Chords sitting above a lyric
 /// line are folded into it at the same column, so `[Am]` lands inline where it was
 /// aligned; section names become Markdown headings the sheet already understands.
+/// Authors sometimes paste lyrics with HTML entities still encoded (`she&rsquo;s`), so
+/// those are decoded first, before columns are counted.
 enum UltimateGuitarConverter {
     private static let chordTag = try! NSRegularExpression(pattern: #"\[ch\](.*?)\[/ch\]"#)
     private static let sectionLine = try! NSRegularExpression(pattern: #"^\s*\[([^\[\]]+)\]\s*$"#)
@@ -18,7 +20,7 @@ enum UltimateGuitarConverter {
     }
 
     static func chordPro(from content: String, metadata: Metadata = Metadata()) -> String {
-        let body = convertBody(content.normalisingLineEndings())
+        let body = convertBody(content.decodingHTMLEntities.normalisingLineEndings())
         return (directives(metadata) + [body]).joined(separator: "\n")
     }
 
