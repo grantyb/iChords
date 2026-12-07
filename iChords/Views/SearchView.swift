@@ -9,6 +9,9 @@ struct SearchView: View {
     @Query(sort: \RecentSearch.searchedAt, order: .reverse)
     private var recentSearches: [RecentSearch]
 
+    @Query(filter: #Predicate<Song> { $0.deletedAt == nil })
+    private var librarySongs: [Song]
+
     @State private var query = ""
     @State private var search: SongSearch?
     @State private var openingResultId: String?
@@ -46,7 +49,8 @@ struct SearchView: View {
     private var content: some View {
         List {
             if let search {
-                ForEach(search.results) { resultRow($0) }
+                let saved = savedSourceIds
+                ForEach(search.results) { resultRow($0, isSaved: saved.contains($0.sourceId)) }
                 nextPageRow(for: search)
             } else {
                 recentSearchesSection
@@ -95,7 +99,12 @@ struct SearchView: View {
         }
     }
 
-    private func resultRow(_ result: SearchResult) -> some View {
+    /// Source ids of the hits that are already in the library.
+    private var savedSourceIds: Set<String> {
+        Set(librarySongs.filter { $0.source == SearchResult.source }.compactMap(\.sourceId))
+    }
+
+    private func resultRow(_ result: SearchResult, isSaved: Bool) -> some View {
         Button { open(result) } label: {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -104,7 +113,13 @@ struct SearchView: View {
                     Text(result.detail).font(.caption).foregroundStyle(.tertiary)
                 }
                 Spacer()
-                if openingResultId == result.id { ProgressView() }
+                if openingResultId == result.id {
+                    ProgressView()
+                } else if isSaved {
+                    Label("In library", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(Theme.accent)
+                }
             }
         }
         .foregroundStyle(.primary)
